@@ -1,0 +1,2961 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" id="metaTheme" content="#07090d" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M3 8L8 3H33V28L28 33H3Z' fill='%2307090d' stroke='%232ee6c5' stroke-width='2'/%3E%3Crect x='10' y='9' width='3.6' height='18' fill='%23eef3fb'/%3E%3Cpolygon points='21,9 25.6,9 19.6,16.5 15,16.5' fill='%232ee6c5'/%3E%3Cpolygon points='15,19.5 19.6,19.5 25.6,27 21,27' fill='%23eef3fb'/%3E%3Cpolygon points='25.5,16 27.5,18 25.5,20 23.5,18' fill='%232ee6c5'/%3E%3C/svg%3E" />
+  <title>KINETIK // 06</title>
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel: #101520;
+      --panel2: #161d2c;
+      --border: #232e42;
+      --fg: #eef3fb;
+      --muted: #8494b0;
+      --accent: #2ee6c5;
+      --accent-dim: rgba(46, 230, 197, 0.14);
+      --amber: #f5a623;
+      --crimson: #ff4f6d;
+      --violet: #9d7aff;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    [data-theme="keramik"] {
+      --bg: #f3f2ee;
+      --panel: #ffffff;
+      --panel2: #e8e7e1;
+      --border: #cfd3dc;
+      --fg: #111722;
+      --muted: #5a677d;
+      --accent: #1258dc;
+      --accent-dim: rgba(18, 88, 220, 0.12);
+      --amber: #d48200;
+      --crimson: #e0432b;
+      --violet: #6b46e5;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--fg); font-family: var(--font);
+      overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    }
+    .mono { font-family: var(--mono); letter-spacing: 0.03em; }
+    button {
+      font-family: inherit; color: inherit; background: none; border: none;
+      cursor: pointer; touch-action: manipulation; padding: 0;
+    }
+    #app {
+      display: flex; flex-direction: column; width: 100%; height: 100dvh;
+      padding-top: var(--safe-t); padding-bottom: var(--safe-b);
+    }
+
+    /* Error Toast (nur bei echtem Fehler sichtbar) */
+    #errToast {
+      display: none; pointer-events: none; position: fixed; top: calc(var(--safe-t) + 6px);
+      left: 10px; right: 10px; z-index: 9999; background: var(--crimson); color: #fff;
+      padding: 10px 12px; border-radius: 10px; font-size: 12px;
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+    #errToast.show { display: flex; pointer-events: auto; }
+
+    /* 2-Row Header */
+    header {
+      flex-shrink: 0; background: var(--panel); border-bottom: 1px solid var(--border);
+      z-index: 40; position: relative;
+    }
+    .hdr-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; gap: 8px; min-height: 48px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo {
+      width: 32px; height: 32px; flex-shrink: 0; display: block;
+      filter: drop-shadow(0 0 6px var(--accent-dim));
+    }
+    .brand-title { font-weight: 800; font-size: 14px; letter-spacing: 0.08em; white-space: nowrap; }
+    .hdr-actions { display: flex; align-items: center; gap: 6px; }
+    .hdr-btn {
+      min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel2); font-family: var(--mono); font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px; color: var(--fg);
+    }
+    .hdr-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .hdr-btn.strobe-on { border-color: var(--amber); color: var(--amber); background: rgba(245,166,35,0.14); }
+
+    .hdr-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border); background: var(--panel);
+    }
+    body.in-game .hdr-nav { display: none; }
+    .tab-btn {
+      min-height: 48px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 3px; color: var(--muted); font-family: var(--mono);
+      font-size: 10px; font-weight: 700; border-bottom: 2px solid transparent; transition: color .15s;
+    }
+    .tab-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; pointer-events: none; }
+    .tab-btn span { pointer-events: none; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-dim); }
+
+    /* Options Drawer */
+    #optBackdrop {
+      display: none; pointer-events: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55); z-index: 80;
+    }
+    #optBackdrop.open { display: block; pointer-events: auto; }
+    #optDrawer {
+      display: none; pointer-events: none; position: fixed; left: 10px; right: 10px;
+      top: calc(var(--safe-t) + 56px); max-width: 440px; margin: 0 auto; z-index: 90;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    #optDrawer.open { display: block; pointer-events: auto; }
+
+    /* Main Scrollable Views */
+    main { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .view {
+      display: none; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 12px 12px 28px; gap: 12px; flex-direction: column;
+      max-width: 860px; width: 100%; margin: 0 auto;
+    }
+    .view.active { display: flex; }
+    .view.play-view { max-width: 100%; padding: 0; overflow: hidden; gap: 0; }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-kicker { font-family: var(--mono); font-size: 10px; color: var(--accent); letter-spacing: 0.1em; }
+    .card-title { font-size: 18px; font-weight: 800; letter-spacing: 0.02em; margin: 0; }
+    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; }
+    .sec-label { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-top: 2px; }
+    .seg-grid { display: grid; gap: 6px; }
+    .g2 { grid-template-columns: repeat(2, 1fr); }
+    .g3 { grid-template-columns: repeat(3, 1fr); }
+    .g4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-btn {
+      min-height: 40px; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel2); font-family: var(--mono); font-size: 11px; font-weight: 700;
+      color: var(--muted); text-align: center; transition: all .12s;
+    }
+    .seg-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .btn-primary {
+      min-height: 46px; padding: 10px 16px; border-radius: 11px; background: var(--accent);
+      color: #061014; font-family: var(--mono); font-size: 13px; font-weight: 800;
+      letter-spacing: 0.06em; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    [data-theme="keramik"] .btn-primary { color: #ffffff; }
+    .btn-sec {
+      min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel2); color: var(--fg); font-family: var(--mono); font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-danger { border-color: var(--crimson); color: var(--crimson); }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .stat-k { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+    .stat-v { font-family: var(--mono); font-size: 15px; font-weight: 800; }
+
+    /* Module Grid */
+    .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 10px; }
+    .mod-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 13px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .mod-card.is-new { border-color: var(--accent); }
+    .badge {
+      font-family: var(--mono); font-size: 9px; font-weight: 800; padding: 2px 6px;
+      border-radius: 6px; border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.new { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .badge.gold { border-color: var(--amber); color: var(--amber); }
+    .badge.sci { border-color: var(--violet); color: var(--violet); }
+
+    /* Game HUD & Arena */
+    .game-hud {
+      flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; gap: 8px; background: var(--panel); border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+    .hud-stats { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .shields { display: inline-flex; gap: 3px; color: var(--accent); }
+    .arena-wrap {
+      flex: 1; position: relative; overflow: hidden; background: var(--bg);
+      display: flex; flex-direction: column; touch-action: none;
+    }
+    #spCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    #engArena {
+      flex: 1; position: relative; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 12px; overflow: hidden;
+    }
+    .stage-bar { height: 4px; width: 100%; background: var(--panel2); flex-shrink: 0; }
+    .stage-fill { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
+    .lvl-toast {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      background: var(--panel); border: 1.5px solid var(--accent); color: var(--accent);
+      padding: 6px 14px; border-radius: 99px; font-family: var(--mono); font-size: 11px;
+      font-weight: 800; z-index: 30; pointer-events: none; opacity: 0; transition: opacity .2s;
+    }
+    .lvl-toast.show { opacity: 1; }
+
+    /* Strobe Shutter - NIEMALS Eingaben blockieren */
+    .strobe-shutter {
+      display: none; pointer-events: none !important; position: absolute; inset: 0; z-index: 25;
+      background: #04060a; opacity: 0;
+    }
+    .strobe-shutter.slat {
+      background: repeating-linear-gradient(0deg, #04060a 0 10px, transparent 10px 18px);
+    }
+
+    /* Result Modal */
+    #resModal, #guideOverlay {
+      display: none; pointer-events: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(5, 8, 14, 0.8); align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    #guideOverlay { z-index: 110; }
+    #resModal.open, #guideOverlay.open { display: flex; pointer-events: auto; }
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 86dvh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* Kurzanleitungen: Accordion, Blöcke & In-Game Hinweis */
+    .guide-acc-btn {
+      width: 100%; min-height: 36px; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--accent);
+      font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: 0.05em;
+      display: flex; align-items: center; justify-content: space-between; text-align: left;
+    }
+    .guide-acc-btn.open { border-color: var(--accent); background: var(--accent-dim); }
+    .guide-acc-body {
+      display: none; flex-direction: column; gap: 8px; padding: 10px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--panel2);
+    }
+    .guide-acc-body.open { display: flex; }
+    .guide-block {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .guide-lbl { font-family: var(--mono); font-size: 9px; font-weight: 800; color: var(--accent); letter-spacing: 0.08em; }
+    .guide-lbl.warn { color: var(--crimson); }
+    .guide-lbl.tip { color: var(--amber); }
+    .guide-txt { font-size: 12px; color: var(--fg); line-height: 1.45; }
+    .hint-bar {
+      flex-shrink: 0; background: var(--panel2); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; font-family: var(--mono); font-size: 10px; color: var(--muted);
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hint-bar strong { color: var(--accent); }
+
+    /* Minigame UI */
+    .batak-grid { display: grid; gap: 8px; width: 100%; max-width: 350px; aspect-ratio: 1; }
+    .batak-pad {
+      border-radius: 12px; border: 1.5px solid var(--border); background: var(--panel);
+      display: flex; align-items: center; justify-content: center; font-family: var(--mono);
+      font-weight: 800; font-size: 16px; transition: transform .08s;
+    }
+    .batak-pad.lit { background: var(--accent); color: #051014; border-color: var(--accent); }
+    .batak-pad.decoy { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+    .batak-pad.gold { background: var(--amber); color: #120c00; border-color: var(--amber); }
+
+    .quad-grid {
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+      gap: 8px; width: 100%; max-width: 360px; aspect-ratio: 1.1; position: relative;
+    }
+    .quad-cell {
+      border-radius: 12px; border: 1.5px solid var(--border); background: var(--panel);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; padding: 8px;
+    }
+    .quad-cell.zone-a { border-top: 3px solid var(--accent); }
+    .quad-cell.zone-b { border-bottom: 3px solid var(--amber); }
+    .quad-cell.active { box-shadow: inset 0 0 0 2px var(--accent); background: var(--panel2); }
+
+    .clamp-pad {
+      flex: 1; min-height: 150px; border-radius: 16px; border: 2px solid var(--border);
+      background: var(--panel); display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 6px; font-family: var(--mono); font-weight: 800;
+      touch-action: none; position: relative; overflow: hidden;
+    }
+    .clamp-pad.held { border-color: var(--accent); background: var(--accent-dim); }
+    .clamp-pad.surge { border-color: var(--crimson); background: rgba(255,79,109,0.22); }
+    .clamp-pad.bypass { border-color: var(--amber); background: rgba(245,166,35,0.2); }
+    .clamp-pad.phantom { border-color: var(--violet); background: rgba(157,122,255,0.2); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="errToast"><span id="errTxt" class="mono"></span><button data-action="close-err" class="mono" style="font-weight:800;padding:4px 8px;" type="button">✕</button></div>
+
+  <!-- 2-ROW HEADER -->
+  <header>
+    <div class="hdr-top">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M3 8 L8 3 H33 V28 L28 33 H3 Z" fill="var(--panel2)" stroke="var(--accent)" stroke-width="1.6"/>
+          <path d="M27.5 3 H33 V8.5" fill="none" stroke="var(--fg)" stroke-width="1.6" opacity="0.45"/>
+          <path d="M8.5 33 H3 V27.5" fill="none" stroke="var(--fg)" stroke-width="1.6" opacity="0.45"/>
+          <rect x="10" y="9" width="3.6" height="18" rx="0.6" fill="var(--fg)"/>
+          <polygon points="21,9 25.6,9 19.6,16.5 15,16.5" fill="var(--accent)"/>
+          <polygon points="15,19.5 19.6,19.5 25.6,27 21,27" fill="var(--fg)"/>
+          <polygon points="25.5,16 27.5,18 25.5,20 23.5,18" fill="var(--accent)"/>
+        </svg>
+        <span class="brand-title">KINETIK // 06</span>
+      </div>
+      <div class="hdr-actions">
+        <button id="btnStrobePill" data-action="strobe-cycle" class="hdr-btn" type="button">⚡ AUS</button>
+        <button id="btnAudio" data-action="audio-toggle" class="hdr-btn active" type="button">TON</button>
+        <button id="btnOpt" data-action="opt-toggle" class="hdr-btn" type="button">⚙</button>
+      </div>
+    </div>
+    <nav class="hdr-nav" aria-label="Hauptnavigation">
+      <button class="tab-btn active" data-action="tab" data-tab="spuren" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 4v16M10 4v16M16 4v16M20 4v16"/><rect x="8" y="9" width="4" height="6" rx="1"/></svg>
+        <span>SPUREN</span>
+      </button>
+      <button class="tab-btn" data-action="tab" data-tab="training" type="button">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/></svg>
+        <span>TRAINING</span>
+      </button>
+      <button class="tab-btn" data-action="tab" data-tab="minis" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>MINISPIELE</span>
+      </button>
+      <button class="tab-btn" data-action="tab" data-tab="science" type="button">
+        <svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/></svg>
+        <span>SCIENCE</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- OPTIONS DRAWER -->
+  <div id="optBackdrop" data-action="opt-close"></div>
+  <div id="optDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="mono" style="font-size:12px;font-weight:800;color:var(--accent);">SYSTEM // OPTIONEN</span>
+      <button data-action="opt-close" class="hdr-btn" type="button">✕</button>
+    </div>
+    <div class="sec-label">KLANGPROFIL</div>
+    <div class="seg-grid g3" style="margin:6px 0 10px;">
+      <button class="seg-btn active" data-action="sound-set" data-val="velvet" type="button">VELVET</button>
+      <button class="seg-btn" data-action="sound-set" data-val="solaris" type="button">SOLARIS</button>
+      <button class="seg-btn" data-action="sound-test" type="button">♪ TEST</button>
+    </div>
+    <div class="sec-label">HARDWARE-THEME</div>
+    <div class="seg-grid g2" style="margin:6px 0 10px;">
+      <button class="seg-btn active" data-action="theme-set" data-val="obsidian" type="button">OBSIDIAN</button>
+      <button class="seg-btn" data-action="theme-set" data-val="keramik" type="button">KERAMIK</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button data-action="reset-stats" class="btn-sec btn-danger" style="flex:1;" type="button">STATISTIK ZURÜCKSETZEN</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- TAB 1: SPUREN (SOFORT STATISCH SICHTBAR) -->
+    <section id="v-spuren" class="view active">
+      <div class="card">
+        <div class="card-kicker">BEREICH 01 // QUANTEN-KINETIK ARCADE</div>
+        <h1 class="card-title">SPUREN // PRÄZISIONS-TAPPING</h1>
+        <p class="card-sub">Multi-Touch Speed-Tapping mit Quanten-Interferenz-Feld, Resonanz-Knoten und Chrono-Burst Zeitdehnung.</p>
+        <div style="display:flex;gap:8px;">
+          <button data-action="sp-start" class="btn-primary" style="flex:1;" type="button">▶ LAUF STARTEN</button>
+          <button data-action="guide-open" data-val="spuren" class="btn-sec" type="button">? ANLEITUNG</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-label">01 // SPIELMODUS</div>
+        <div class="seg-grid g3">
+          <button class="seg-btn active" data-action="sp-cfg" data-k="mode" data-val="eskalation" type="button">ESKALATION</button>
+          <button class="seg-btn" data-action="sp-cfg" data-k="mode" data-val="endlos" type="button">ENDLOS</button>
+          <button class="seg-btn" data-action="sp-cfg" data-k="mode" data-val="quanten" type="button">QUANTEN-REFLEX</button>
+        </div>
+
+        <div id="spSpeedWrap" style="display:none;">
+          <div class="sec-label">ENDLOS-TEMPO</div>
+          <div class="seg-grid g4" style="margin-top:4px;">
+            <button class="seg-btn" data-action="sp-cfg" data-k="speed" data-val="0.85" type="button">FLOW</button>
+            <button class="seg-btn active" data-action="sp-cfg" data-k="speed" data-val="1.0" type="button">PULSE</button>
+            <button class="seg-btn" data-action="sp-cfg" data-k="speed" data-val="1.45" type="button">TURBO</button>
+            <button class="seg-btn" data-action="sp-cfg" data-k="speed" data-val="2.0" type="button">APEX</button>
+          </div>
+        </div>
+
+        <div class="sec-label">02 // SPALTEN-MATRIX (3–6)</div>
+        <div class="seg-grid g4">
+          <button class="seg-btn" data-action="sp-cfg" data-k="lanes" data-val="3" type="button">3 SPALTEN</button>
+          <button class="seg-btn active" data-action="sp-cfg" data-k="lanes" data-val="4" type="button">4 SPALTEN</button>
+          <button class="seg-btn" data-action="sp-cfg" data-k="lanes" data-val="5" type="button">5 SPALTEN</button>
+          <button class="seg-btn" data-action="sp-cfg" data-k="lanes" data-val="6" type="button">6 SPALTEN</button>
+        </div>
+
+        <div class="sec-label">03 // TIPP-MODUS</div>
+        <div class="seg-grid g2">
+          <button class="seg-btn active" data-action="sp-cfg" data-k="tap" data-val="zone" type="button">ZIELZONE ↑</button>
+          <button class="seg-btn" data-action="sp-cfg" data-k="tap" data-val="direct" type="button">DIREKT-TREFFER</button>
+        </div>
+
+        <div class="sec-label">04 // FEHLER-PROTOKOLL</div>
+        <div class="seg-grid g2">
+          <button class="seg-btn active" data-action="sp-cfg" data-k="shields" data-val="3" type="button">3 SCHILDE</button>
+          <button class="seg-btn" data-action="sp-cfg" data-k="shields" data-val="1" type="button">1 FEHLER</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRAINING // NEURO-LAB -->
+    <section id="v-training" class="view">
+      <div class="card">
+        <div class="card-kicker">BEREICH 02 // NEURO-LAB TRAINING</div>
+        <h2 class="card-title">6-ACHSEN NEURO-PROFIL</h2>
+        <div id="trRankTxt" class="mono" style="font-size:12px;color:var(--accent);font-weight:800;">Kinetik-Index: 500 // RANG: BASIS</div>
+        <div style="display:flex;justify-content:center;padding:4px 0;">
+          <svg id="trRadar" viewBox="0 0 220 200" width="220" height="200"></svg>
+        </div>
+        <button data-action="tr-booster" class="btn-primary" type="button">⚡ SCHWÄCHE STÄRKEN (4-STUFEN BOOSTER)</button>
+        <div class="sec-label">KINETIK-PARCOURS</div>
+        <div class="seg-grid g3">
+          <button class="btn-sec" data-action="tr-parcours" data-val="4" type="button">DIAGNOSE (4)</button>
+          <button class="btn-sec" data-action="tr-parcours" data-val="6" type="button">STANDARD (6)</button>
+          <button class="btn-sec" data-action="tr-parcours" data-val="9" type="button">MARATHON (9)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="sec-label">EINZEL-TRAINING (11 MODULE)</span>
+          <div class="seg-grid g3" id="trDurGrp" style="width:190px;">
+            <button class="seg-btn" data-action="tr-dur" data-val="kurz" type="button" style="min-height:30px;padding:4px;">KURZ</button>
+            <button class="seg-btn active" data-action="tr-dur" data-val="std" type="button" style="min-height:30px;padding:4px;">STD</button>
+            <button class="seg-btn" data-action="tr-dur" data-val="pro" type="button" style="min-height:30px;padding:4px;">PRO</button>
+          </div>
+        </div>
+        <div id="trModGrid" class="mod-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MINISPIELE // ENDLOS-ESKALATION -->
+    <section id="v-minis" class="view">
+      <div class="card">
+        <div class="card-kicker">BEREICH 03 // ENDLOS-ESKALATION</div>
+        <div class="stat-row">
+          <div class="stat-box"><span class="stat-k">GESAMT-SCORE</span><span class="stat-v" id="mnTotal">0</span></div>
+          <div class="stat-box"><span class="stat-k">MEDAILLEN</span><span class="stat-v" id="mnMedals">0</span></div>
+          <div class="stat-box"><span class="stat-k">MAX STUFE</span><span class="stat-v" id="mnMaxLvl">1</span></div>
+        </div>
+        <div class="seg-grid g2" id="mnProtGrp">
+          <button class="seg-btn active" data-action="mn-shields" data-val="3" type="button">3 SCHILDE</button>
+          <button class="seg-btn" data-action="mn-shields" data-val="1" type="button">1 FEHLER</button>
+        </div>
+      </div>
+      <div id="mnGrid" class="mod-grid"></div>
+    </section>
+
+    <!-- TAB 4: SCIENCE // NEURO-ATHLETIC LAB (5 / 5 MODULE AKTIV) -->
+    <section id="v-science" class="view">
+      <div class="card" style="padding:10px 14px;flex-direction:row;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="card-kicker">BEREICH 04 // NEURO-ATHLETIC LAB</div>
+          <div class="mono" style="font-size:12px;font-weight:800;margin-top:2px;">5 / 5 MODULE AKTIV</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="mono" style="font-size:9px;color:var(--muted);">SCIENCE HEUTE</div>
+          <div id="sciDailyTime" class="mono" style="font-size:13px;font-weight:800;color:var(--accent);">0:00</div>
+        </div>
+      </div>
+
+      <!-- MODUL 01: STROBE-MODULATOR (SVT) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="card-kicker">MODUL 01 // SVT SHUTTER-ENGINE</span>
+          <span class="badge sci">AKTIV</span>
+        </div>
+        <h2 class="card-title">STROBE-MODULATOR (SVT)</h2>
+        <button class="guide-acc-btn" data-action="guide-acc" data-val="svt" type="button"><span>▸ KURZANLEITUNG: SO FUNKTIONIERT'S</span><span>?</span></button>
+        <div class="guide-acc-body" id="gacc-svt"></div>
+        <div class="seg-grid g4" id="svtModeGrp">
+          <button class="seg-btn active" data-action="svt-set" data-k="mode" data-val="off" type="button">AUS</button>
+          <button class="seg-btn" data-action="svt-set" data-k="mode" data-val="4hz" type="button">4 Hz</button>
+          <button class="seg-btn" data-action="svt-set" data-k="mode" data-val="7hz" type="button">7 Hz</button>
+          <button class="seg-btn" data-action="svt-set" data-k="mode" data-val="adapt" type="button">ADAPTIV</button>
+        </div>
+        <div class="seg-grid g3" id="svtVisGrp">
+          <button class="seg-btn active" data-action="svt-set" data-k="vis" data-val="50" type="button">50% SICHT</button>
+          <button class="seg-btn" data-action="svt-set" data-k="vis" data-val="38" type="button">38% SICHT</button>
+          <button class="seg-btn" data-action="svt-set" data-k="vis" data-val="28" type="button">28% SICHT</button>
+        </div>
+        <div class="seg-grid g3" id="svtStyleGrp">
+          <button class="seg-btn active" data-action="svt-set" data-k="style" data-val="full" type="button">VOLL</button>
+          <button class="seg-btn" data-action="svt-set" data-k="style" data-val="semi" type="button">SEMI</button>
+          <button class="seg-btn" data-action="svt-set" data-k="style" data-val="slat" type="button">LAMELLEN</button>
+        </div>
+        <div style="position:relative;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--panel2);">
+          <canvas id="svtPreview" style="width:100%;height:100%;display:block;"></canvas>
+          <span id="svtInfo" class="mono" style="position:absolute;right:8px;top:6px;font-size:10px;color:var(--accent);">AUS</span>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;" class="mono">
+            <span>10-MIN TAGESZIEL (SVT)</span><span id="svtDailyTxt">0:00 / 10:00</span>
+          </div>
+          <div class="stage-bar" style="margin-top:4px;border-radius:4px;overflow:hidden;"><div id="svtDailyBar" class="stage-fill"></div></div>
+        </div>
+        <div class="sec-label">SVT SCHNELLSTART</div>
+        <div class="seg-grid g3">
+          <button class="btn-sec" data-action="svt-go" data-val="spuren" type="button">⚡ SPUREN</button>
+          <button class="btn-sec" data-action="svt-go" data-val="radar" type="button">⚡ RADAR</button>
+          <button class="btn-sec" data-action="svt-go" data-val="schwarm" type="button">⚡ SCHWARM</button>
+          <button class="btn-sec" data-action="svt-go" data-val="ssrt" type="button">⚡ NOT-STOPP</button>
+          <button class="btn-sec" data-action="svt-go" data-val="quadrant" type="button">⚡ QUADRANT</button>
+          <button class="btn-sec" data-action="svt-go" data-val="staircase" type="button">⚡ STAIRCASE</button>
+        </div>
+      </div>
+
+      <!-- MODUL 02: NOT-STOPP // SSRT-PRO -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="card-kicker">MODUL 02 // VERBRUGGEN PROTOKOLL</span>
+          <span class="badge sci" id="ssrtClass">BASIS</span>
+        </div>
+        <h2 class="card-title">NOT-STOPP // SSRT-PRO</h2>
+        <button class="guide-acc-btn" data-action="guide-acc" data-val="ssrt" type="button"><span>▸ KURZANLEITUNG: SO FUNKTIONIERT'S</span><span>?</span></button>
+        <div class="guide-acc-body" id="gacc-ssrt"></div>
+        <div class="stat-row">
+          <div class="stat-box"><span class="stat-k">BEST SSRT</span><span class="stat-v" id="ssrtBest">-- ms</span></div>
+          <div class="stat-box"><span class="stat-k">LETZTE</span><span class="stat-v" id="ssrtLast">-- ms</span></div>
+          <div class="stat-box"><span class="stat-k">BLÖCKE</span><span class="stat-v" id="ssrtRuns">0</span></div>
+        </div>
+        <div class="seg-grid g3" id="ssrtModeGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="ssrt" data-k="mode" data-val="diag" type="button">DIAGNOSE (40)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="ssrt" data-k="mode" data-val="pro" type="button">PRO (72)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="ssrt" data-k="mode" data-val="endless" type="button">ENDLOS</button>
+        </div>
+        <div class="seg-grid g2" id="ssrtWayGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="ssrt" data-k="ways" data-val="2" type="button">2-WEGE</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="ssrt" data-k="ways" data-val="4" type="button">4-WEGE</button>
+        </div>
+        <div class="seg-grid g3" id="ssrtCueGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="ssrt" data-k="cue" data-val="bimodal" type="button">BIMODAL</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="ssrt" data-k="cue" data-val="visual" type="button">VISUELL</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="ssrt" data-k="cue" data-val="audio" type="button">AUDIO</button>
+        </div>
+        <button data-action="sci-start" data-val="ssrt" class="btn-primary" type="button">▶ NOT-STOPP STARTEN</button>
+      </div>
+
+      <!-- MODUL 03: ANTI-SAKKADE // BLIND-FOKUS -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="card-kicker">MODUL 03 // BLICK- &amp; REFLEXHEMMUNG</span>
+          <span class="badge sci" id="sakClass">BASIS</span>
+        </div>
+        <h2 class="card-title">ANTI-SAKKADE // BLIND-FOKUS</h2>
+        <button class="guide-acc-btn" data-action="guide-acc" data-val="sakkade" type="button"><span>▸ KURZANLEITUNG: SO FUNKTIONIERT'S</span><span>?</span></button>
+        <div class="guide-acc-body" id="gacc-sakkade"></div>
+        <div class="stat-row">
+          <div class="stat-box"><span class="stat-k">BEST KOSTEN</span><span class="stat-v" id="sakBest">-- ms</span></div>
+          <div class="stat-box"><span class="stat-k">HEMMUNG</span><span class="stat-v" id="sakInh">-- %</span></div>
+          <div class="stat-box"><span class="stat-k">UFOV</span><span class="stat-v" id="sakUfov">AKTIV</span></div>
+        </div>
+        <div class="seg-grid g3" id="sakModeGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="sak" data-k="mode" data-val="diag" type="button">DIAGNOSE (32)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sak" data-k="mode" data-val="pro" type="button">PRO (60)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sak" data-k="mode" data-val="endless" type="button">ENDLOS</button>
+        </div>
+        <div class="seg-grid g3" id="sakOptGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="sak" data-k="sec" data-val="4" type="button">4-SEKTOR</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sak" data-k="sec" data-val="8" type="button">8-SEKTOR</button>
+          <button class="seg-btn active" id="btnSakUfov" data-action="sak-ufov" type="button">UFOV: AN</button>
+        </div>
+        <div class="seg-grid g2" id="sakMixGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="sak" data-k="mix" data-val="mixed" type="button">MIXED (60/40)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sak" data-k="mix" data-val="pure" type="button">REIN ANTI</button>
+        </div>
+        <button data-action="sci-start" data-val="sakkade" class="btn-primary" type="button">▶ ANTI-SAKKADE STARTEN</button>
+      </div>
+
+      <!-- MODUL 04: QUADRANT-SHIFT // TASK-SWITCH -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="card-kicker">MODUL 04 // TASK-SWITCHING</span>
+          <span class="badge sci" id="qsClass">BASIS</span>
+        </div>
+        <h2 class="card-title">QUADRANT-SHIFT // TASK-SWITCH</h2>
+        <button class="guide-acc-btn" data-action="guide-acc" data-val="quadrant" type="button"><span>▸ KURZANLEITUNG: SO FUNKTIONIERT'S</span><span>?</span></button>
+        <div class="guide-acc-body" id="gacc-quadrant"></div>
+        <div class="stat-row">
+          <div class="stat-box"><span class="stat-k">BEST SWITCH</span><span class="stat-v" id="qsBest">-- ms</span></div>
+          <div class="stat-box"><span class="stat-k">BLÖCKE</span><span class="stat-v" id="qsRuns">0</span></div>
+          <div class="stat-box"><span class="stat-k">REGEL</span><span class="stat-v" style="font-size:12px;">2×2 ZONE</span></div>
+        </div>
+        <div class="seg-grid g3" id="qsModeGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="qs" data-k="mode" data-val="diag" type="button">DIAGNOSE (40)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="qs" data-k="mode" data-val="pro" type="button">PRO (64)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="qs" data-k="mode" data-val="endless" type="button">ENDLOS</button>
+        </div>
+        <div class="seg-grid g3" id="qsPatGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="qs" data-k="pat" data-val="cw" type="button">UHRZEIGER</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="qs" data-k="pat" data-val="rand" type="button">ZUFALL</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="qs" data-k="pat" data-val="adapt" type="button">ADAPTIV</button>
+        </div>
+        <div class="seg-grid g2" id="qsRuleGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="qs" data-k="rule" data-val="hl" type="button">&lt;5 / &gt;5</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="qs" data-k="rule" data-val="oe" type="button">UNG / GER</button>
+        </div>
+        <button data-action="sci-start" data-val="quadrant" class="btn-primary" type="button">▶ QUADRANT-SHIFT STARTEN</button>
+      </div>
+
+      <!-- MODUL 05: ADAPTIVE STAIRCASE & 10-MIN PRO-PROTOKOLL -->
+      <div class="card" style="border-color:var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="card-kicker">MODUL 05 // LEVITT 3-UP/1-DOWN · 79%-LIMIT</span>
+          <span class="badge new" id="scClass">NEU</span>
+        </div>
+        <h2 class="card-title">ADAPTIVE STAIRCASE &amp; 10-MIN PRO</h2>
+        <button class="guide-acc-btn" data-action="guide-acc" data-val="staircase" type="button"><span>▸ KURZANLEITUNG: SO FUNKTIONIERT'S</span><span>?</span></button>
+        <div class="guide-acc-body" id="gacc-staircase"></div>
+        <p class="card-sub">Regelt das Tempo dynamisch auf deine 79,4%-Neuroplastizitäts-Grenze und misst echten ZNS-Ermüdungs-Drift.</p>
+        <div class="stat-row">
+          <div class="stat-box"><span class="stat-k">BEST SCHWELLE</span><span class="stat-v" id="scBest">-- ms</span></div>
+          <div class="stat-box"><span class="stat-k">LETZTER DRIFT</span><span class="stat-v" id="scDrift" style="font-size:12px;">--</span></div>
+          <div class="stat-box"><span class="stat-k">PRO-STREAK</span><span class="stat-v" id="scStreak">0</span></div>
+        </div>
+        <div class="sec-label">PROTOKOLL-FORMAT</div>
+        <div class="seg-grid g2" id="scFmtGrp">
+          <button class="seg-btn active" data-action="sci-cfg" data-m="sc" data-k="fmt" data-val="proto10" type="button">10 MIN PEAK (4 PHASEN)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sc" data-k="fmt" data-val="proto5" type="button">5 MIN EXPRESS (4 PHASEN)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sc" data-k="fmt" data-val="cal" type="button">KALIBRIERUNG (36)</button>
+          <button class="seg-btn" data-action="sci-cfg" data-m="sc" data-k="fmt" data-val="endless" type="button">ENDLOS-LIMIT</button>
+        </div>
+        <div id="scStrobeWrap">
+          <div class="sec-label">PROTOKOLL-OPTION</div>
+          <button id="btnScStrobe" data-action="sc-strobe" class="seg-btn" style="width:100%;margin-top:4px;" type="button">⚡ STROBE IN PHASE 3–4: AUS</button>
+        </div>
+        <div id="scChanWrap" style="display:none;">
+          <div class="sec-label">STAIRCASE-KANAL</div>
+          <div class="seg-grid g4" id="scChanGrp" style="margin-top:4px;">
+            <button class="seg-btn active" data-action="sci-cfg" data-m="sc" data-k="chan" data-val="mix" type="button">MIX (3)</button>
+            <button class="seg-btn" data-action="sci-cfg" data-m="sc" data-k="chan" data-val="matrix" type="button">MATRIX</button>
+            <button class="seg-btn" data-action="sci-cfg" data-m="sc" data-k="chan" data-val="vektor" type="button">VEKTOR</button>
+            <button class="seg-btn" data-action="sci-cfg" data-m="sc" data-k="chan" data-val="inter" type="button">INTERZ.</button>
+          </div>
+        </div>
+        <button data-action="sci-start" data-val="staircase" class="btn-primary" type="button">▶ STAIRCASE STARTEN</button>
+      </div>
+    </section>
+
+    <!-- PLAY VIEW 1: SPUREN -->
+    <section id="v-spuren-play" class="view play-view">
+      <div class="game-hud">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button data-action="sp-exit" class="hdr-btn" type="button">← ZURÜCK</button>
+          <button data-action="guide-live" class="hdr-btn" type="button" aria-label="Kurzanleitung">?</button>
+        </div>
+        <div class="hud-stats">
+          <span id="spScore">0</span>
+          <span id="spCombo" style="color:var(--accent);">×1</span>
+          <span id="spExtra" style="color:var(--amber);">S01</span>
+          <span id="spShields" class="shields">◆◆◆</span>
+        </div>
+        <button id="btnChrono" class="hdr-btn" type="button">CHRONO 0%</button>
+      </div>
+      <div id="spHintBar" class="hint-bar"></div>
+      <div class="arena-wrap">
+        <canvas id="spCanvas"></canvas>
+        <div id="spStrobe" class="strobe-shutter"></div>
+      </div>
+    </section>
+
+    <!-- PLAY VIEW 2: SHARED ENGINE -->
+    <section id="v-engine-play" class="view play-view">
+      <div class="game-hud">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button data-action="eng-exit" class="hdr-btn" type="button">← BEENDEN</button>
+          <button data-action="guide-live" class="hdr-btn" type="button" aria-label="Kurzanleitung">?</button>
+        </div>
+        <div class="hud-stats">
+          <span id="engTitle" style="color:var(--muted);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <span id="engScore">0</span>
+          <span id="engCombo" style="color:var(--accent);">×1</span>
+          <span id="engShields" class="shields">◆◆◆</span>
+        </div>
+      </div>
+      <div class="stage-bar"><div id="engStageFill" class="stage-fill"></div></div>
+      <div id="engHintBar" class="hint-bar"></div>
+      <div class="arena-wrap">
+        <div id="engLvlToast" class="lvl-toast">STUFE 2</div>
+        <div id="engArena"></div>
+        <div id="engStrobe" class="strobe-shutter"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RESULT MODAL -->
+  <div id="resModal">
+    <div class="modal-box">
+      <div class="card-kicker" id="resKicker">AUSWERTUNG</div>
+      <h2 class="card-title" id="resTitle">LAUF BEENDET</h2>
+      <div id="resBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button id="resReplay" data-action="modal-replay" class="btn-primary" style="flex:1;" type="button">↻ NOCHMAL</button>
+        <button data-action="modal-close" class="btn-sec" style="flex:1;" type="button">MENÜ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BRIEFING / KURZANLEITUNG MODAL -->
+  <div id="guideOverlay" data-action="guide-close">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div class="card-kicker" id="guideKicker">KURZANLEITUNG // BRIEFING</div>
+        <button data-action="guide-close" class="hdr-btn" type="button">✕</button>
+      </div>
+      <h2 class="card-title" id="guideTitle">DISZIPLIN</h2>
+      <div id="guideBody" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button id="guideStartBtn" data-action="guide-start" class="btn-primary" style="flex:1;" type="button">▶ JETZT STARTEN</button>
+        <button data-action="guide-close" class="btn-sec" style="flex:1;" type="button">SCHLIESSEN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     1. UTILITIES, SAFE STORAGE & ERROR GUARD
+  ============================================================ */
+  const $ = id => document.getElementById(id);
+  const showErr = msg => {
+    const t = $('errToast'), txt = $('errTxt');
+    if (t && txt) { txt.textContent = 'SYSTEM: ' + String(msg); t.classList.add('show'); }
+  };
+  window.onerror = msg => { showErr(msg); return false; };
+  window.addEventListener('unhandledrejection', e => showErr(e.reason || 'Promise-Fehler'));
+
+  const memStore = {};
+  const SafeStore = {
+    get(k, def) {
+      try {
+        const v = localStorage.getItem('k6_' + k);
+        return v !== null ? JSON.parse(v) : (k in memStore ? memStore[k] : def);
+      } catch { return k in memStore ? memStore[k] : def; }
+    },
+    set(k, v) {
+      memStore[k] = v;
+      try { localStorage.setItem('k6_' + k, JSON.stringify(v)); } catch {}
+    },
+    clear() {
+      Object.keys(memStore).forEach(k => delete memStore[k]);
+      try { Object.keys(localStorage).filter(k => k.startsWith('k6_')).forEach(k => localStorage.removeItem(k)); } catch {}
+    }
+  };
+
+  /* ============================================================
+     2. CENTRAL SESSION CONTROLLER (ZERO BACKGROUND LEAKS)
+  ============================================================ */
+  const Session = {
+    id: 0, active: false, timers: new Set(), intervals: new Set(), rafs: new Set(), cleanups: [],
+    start() { this.stopAll(); this.id++; this.active = true; return this.id; },
+    setTimeout(fn, ms) {
+      const sid = this.id;
+      const t = window.setTimeout(() => { this.timers.delete(t); if (this.active && this.id === sid) fn(); }, ms);
+      this.timers.add(t); return t;
+    },
+    setInterval(fn, ms) {
+      const sid = this.id;
+      const i = window.setInterval(() => { if (this.active && this.id === sid) fn(); else clearInterval(i); }, ms);
+      this.intervals.add(i); return i;
+    },
+    raf(fn) {
+      const sid = this.id;
+      const r = requestAnimationFrame(ts => { this.rafs.delete(r); if (this.active && this.id === sid) fn(ts); });
+      this.rafs.add(r); return r;
+    },
+    onCleanup(fn) { this.cleanups.push(fn); },
+    stopAll() {
+      this.active = false; this.id++;
+      this.timers.forEach(t => clearTimeout(t)); this.timers.clear();
+      this.intervals.forEach(i => clearInterval(i)); this.intervals.clear();
+      this.rafs.forEach(r => cancelAnimationFrame(r)); this.rafs.clear();
+      this.cleanups.forEach(fn => { try { fn(); } catch {} }); this.cleanups = [];
+      AudioEng.stopHum();
+      Strobe.stopRun();
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && Session.active) { Session.stopAll(); Nav.goTab(Nav.lastTab); }
+  });
+
+  /* ============================================================
+     3. WARM EARWORM WEB-AUDIO ENGINE
+  ============================================================ */
+  const AudioEng = {
+    ctx: null, master: null, delay: null, delayFb: null, humNode: null,
+    enabled: SafeStore.get('audio', true),
+    profile: SafeStore.get('sound', 'velvet'),
+    step: 0,
+    velvetChords: [
+      [349.23, 440.00, 523.25, 659.25, 783.99, 880.00],
+      [329.63, 392.00, 493.88, 587.33, 739.99, 783.99],
+      [293.66, 349.23, 440.00, 523.25, 659.25, 783.99],
+      [261.63, 329.63, 392.00, 493.88, 587.33, 659.25]
+    ],
+    solarisScale: [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00],
+
+    unlock() {
+      if (!this.enabled) return;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.28;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 2100;
+        this.delay = this.ctx.createDelay(0.6);
+        this.delay.delayTime.value = 0.24;
+        this.delayFb = this.ctx.createGain();
+        this.delayFb.gain.value = 0.22;
+        const wet = this.ctx.createGain();
+        wet.gain.value = 0.22;
+        this.master.connect(lp);
+        lp.connect(this.ctx.destination);
+        lp.connect(this.delay);
+        this.delay.connect(this.delayFb);
+        this.delayFb.connect(this.delay);
+        this.delay.connect(wet);
+        wet.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      try {
+        const b = this.ctx.createBuffer(1, 1, 22050);
+        const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+      } catch {}
+    },
+
+    tone(freq, dur = 0.28, vol = 0.34, type = 'sine', pan = 0) {
+      if (!this.enabled) return;
+      this.unlock(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
+      const g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
+      o1.type = type; o1.frequency.setValueAtTime(freq, now);
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(freq * (this.profile === 'solaris' ? 2 : 1.003), now);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(this.profile === 'velvet' ? 1650 : 2200, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o1.connect(f); o2.connect(f); f.connect(g);
+      if (this.ctx.createStereoPanner) {
+        const p = this.ctx.createStereoPanner(); p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+        g.connect(p); p.connect(this.master);
+      } else g.connect(this.master);
+      o1.start(now); o2.start(now); o1.stop(now + dur + 0.02); o2.stop(now + dur + 0.02);
+    },
+
+    playNote(lane = 0) {
+      const chord = this.velvetChords[Math.floor(this.step / 4) % 4];
+      const f = this.profile === 'velvet' ? chord[lane % chord.length] : this.solarisScale[(lane + this.step) % this.solarisScale.length];
+      this.step++;
+      this.tone(f, this.profile === 'velvet' ? 0.34 : 0.22, 0.34, 'sine');
+    },
+    playErr() { this.tone(135, 0.2, 0.36, 'triangle'); },
+    playLevel() { [0, 2, 4].forEach((n, i) => setTimeout(() => this.playNote(n), i * 75)); },
+    playChrono() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.4, 0.28), i * 60)); },
+    playEcho(pan) { this.tone(660 + Math.random() * 140, 0.16, 0.26, 'sine', pan); },
+    playBrake() { this.tone(420, 0.09, 0.4, 'triangle'); setTimeout(() => this.tone(310, 0.14, 0.4, 'triangle'), 85); },
+    playSwitch() { this.tone(587.33, 0.14, 0.25); setTimeout(() => this.tone(880, 0.18, 0.25), 55); },
+    test() { [0, 1, 2, 3].forEach((n, i) => setTimeout(() => this.playNote(n), i * 110)); },
+
+    startHum() {
+      if (!this.enabled) return;
+      this.unlock(); if (!this.ctx || this.humNode) return;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter();
+      o.type = 'sine'; o.frequency.value = 110;
+      f.type = 'lowpass'; f.frequency.value = 320;
+      g.gain.value = 0.08;
+      o.connect(f); f.connect(g); g.connect(this.master);
+      o.start(); this.humNode = o;
+    },
+    stopHum() {
+      if (this.humNode) { try { this.humNode.stop(); } catch {} this.humNode = null; }
+    }
+  };
+  document.addEventListener('pointerdown', () => AudioEng.unlock(), { once: true });
+
+  /* ============================================================
+     4. STROBE MODULATOR (SVT - NEVER BLOCKS POINTERS)
+  ============================================================ */
+  const Strobe = {
+    mode: SafeStore.get('svt_mode', 'off'),
+    vis: SafeStore.get('svt_vis', 50),
+    style: SafeStore.get('svt_style', 'full'),
+    dailySec: SafeStore.get('svt_daily_' + new Date().toISOString().slice(0, 10), 0),
+    runRaf: null, prevRaf: null, activeEl: null, comboRef: 0,
+
+    getParams() {
+      if (this.mode === 'off') return null;
+      if (this.mode === '4hz') return { hz: 4, vis: this.vis };
+      if (this.mode === '7hz') return { hz: 7, vis: this.vis };
+      const c = Math.min(20, this.comboRef);
+      return { hz: 3.8 + c * 0.22, vis: Math.max(24, 48 - c * 1.1) };
+    },
+    syncUI() {
+      const pill = $('btnStrobePill');
+      if (pill) {
+        pill.textContent = this.mode === 'off' ? '⚡ AUS' : '⚡ ' + this.mode.toUpperCase();
+        pill.classList.toggle('strobe-on', this.mode !== 'off');
+      }
+      document.querySelectorAll('#svtModeGrp .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === this.mode));
+      document.querySelectorAll('#svtVisGrp .seg-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.val) === this.vis));
+      document.querySelectorAll('#svtStyleGrp .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === this.style));
+      const m = Math.floor(this.dailySec / 60), s = Math.floor(this.dailySec % 60);
+      if ($('svtDailyTxt')) $('svtDailyTxt').textContent = `${m}:${String(s).padStart(2, '0')} / 10:00`;
+      if ($('svtDailyBar')) $('svtDailyBar').style.width = Math.min(100, (this.dailySec / 600) * 100) + '%';
+      const p = this.getParams();
+      if ($('svtInfo')) $('svtInfo').textContent = p ? `${p.hz.toFixed(1)} Hz · ${Math.round(p.vis)}% (${Math.round(1000 / p.hz * p.vis / 100)}ms)` : 'AUS';
+    },
+    cycleQuick() {
+      const seq = ['off', '4hz', '7hz', 'adapt'];
+      this.mode = seq[(seq.indexOf(this.mode) + 1) % seq.length];
+      SafeStore.set('svt_mode', this.mode);
+      this.syncUI();
+      if (this.activeEl) {
+        if (this.mode === 'off') this.stopRun();
+        else this.startRun(this.activeEl);
+      }
+    },
+    startRun(el) {
+      this.stopRun();
+      this.activeEl = el;
+      if (this.mode === 'off' || !el) return;
+      el.style.display = 'block';
+      el.classList.toggle('slat', this.style === 'slat');
+      let last = performance.now();
+      const tick = now => {
+        if (!this.activeEl || this.mode === 'off') { this.stopRun(); return; }
+        const dt = (now - last) / 1000; last = now;
+        this.dailySec += dt;
+        if (Math.random() < 0.05) SafeStore.set('svt_daily_' + new Date().toISOString().slice(0, 10), Math.floor(this.dailySec));
+        const p = this.getParams();
+        const period = 1000 / p.hz;
+        const open = ((now % period) / period) < (p.vis / 100);
+        el.style.opacity = open ? '0' : (this.style === 'semi' ? '0.78' : '0.96');
+        this.runRaf = requestAnimationFrame(tick);
+      };
+      this.runRaf = requestAnimationFrame(tick);
+    },
+    stopRun() {
+      if (this.runRaf) cancelAnimationFrame(this.runRaf);
+      this.runRaf = null;
+      if (this.activeEl) { this.activeEl.style.display = 'none'; this.activeEl.style.opacity = '0'; }
+      this.activeEl = null;
+      this.syncUI();
+    },
+    startPreview() {
+      if (this.prevRaf) return;
+      const cv = $('svtPreview'); if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const loop = now => {
+        if (!$('v-science').classList.contains('active')) { this.prevRaf = null; return; }
+        const w = cv.width = cv.clientWidth || 300, h = cv.height = cv.clientHeight || 64;
+        ctx.clearRect(0, 0, w, h);
+        const x = (Math.sin(now * 0.003) * 0.42 + 0.5) * w;
+        ctx.strokeStyle = 'rgba(132,148,176,0.25)'; ctx.beginPath(); ctx.moveTo(12, h / 2); ctx.lineTo(w - 12, h / 2); ctx.stroke();
+        ctx.fillStyle = '#2ee6c5'; ctx.beginPath(); ctx.arc(x, h / 2, 10, 0, Math.PI * 2); ctx.fill();
+        const p = this.getParams();
+        if (p) {
+          const period = 1000 / p.hz;
+          const open = ((now % period) / period) < (p.vis / 100);
+          if (!open) {
+            ctx.fillStyle = this.style === 'semi' ? 'rgba(4,6,10,0.75)' : 'rgba(4,6,10,0.95)';
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+        this.prevRaf = requestAnimationFrame(loop);
+      };
+      this.prevRaf = requestAnimationFrame(loop);
+    }
+  };
+
+  /* ============================================================
+     5. NAVIGATION, MODAL & THEME
+  ============================================================ */
+  const Nav = {
+    lastTab: 'spuren',
+    goTab(tab) {
+      Session.stopAll();
+      this.lastTab = tab;
+      document.body.classList.remove('in-game');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = $('v-' + tab);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'training') Training.render();
+      if (tab === 'minis') MiniHub.render();
+      if (tab === 'science') { Strobe.syncUI(); Strobe.startPreview(); ScienceHub.renderCards(); }
+    },
+    goPlay(viewId) {
+      document.body.classList.add('in-game');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      $(viewId).classList.add('active');
+    }
+  };
+
+  const Modal = {
+    onReplay: null,
+    show({ kicker, title, html, replay }) {
+      Session.stopAll();
+      $('resKicker').textContent = kicker || 'AUSWERTUNG';
+      $('resTitle').textContent = title || 'ABGESCHLOSSEN';
+      $('resBody').innerHTML = html || '';
+      this.onReplay = replay || null;
+      $('resReplay').style.display = replay ? 'inline-flex' : 'none';
+      $('resModal').classList.add('open');
+    },
+    close() { $('resModal').classList.remove('open'); }
+  };
+
+  /* ============================================================
+     5B. KURZANLEITUNGEN-DATENBANK (ALLE MINISPIELE & SCIENCE)
+  ============================================================ */
+  const GUIDES = {
+    spuren: {
+      title: 'SPUREN // PRÄZISIONS-TAPPING',
+      summary: 'Fallende Module auf 3–6 Spuren treffen · ◈ lädt Chrono-Burst · ⊘ Antimaterie ignorieren',
+      ziel: 'Tippe herabfallende Kinetik-Module präzise auf ihren Spuren, baue Combos bis ×8 auf und überlebe immer höhere Geschwindigkeiten.',
+      steuerung: 'ZIELZONE ↑: Tippe die angehobenen Kästchen im unteren Daumenbereich (oder Tasten S/D/F/J/K/L). DIREKT-TREFFER: Tippe Module sofort an jeder Stelle im Spielfeld an. Leertaste / HUD-Button zündet CHRONO-BURST.',
+      regeln: 'Verpasste Module, Leertipps oder rote ⊘ ANTIMATERIE-Knoten (in Quanten-Reflex) kosten einen Schild. ⊘ einfach durchfallen lassen (+150 Disziplin-Bonus).',
+      tipp: 'Goldene ◈ Resonanz-Knoten laden den Chrono-Kondensator sofort um +25%. Bei 100% bringt Chrono-Burst 6 Sekunden Zeitdehnung (-40% Tempo) bei doppelten Punkten.'
+    },
+    impuls: {
+      title: 'IMPULS // OVERDRIVE',
+      summary: 'Grünes GO sofort tippen · Amber/Rote BLUFF-Signale unbedingt ignorieren',
+      ziel: 'Reagiere nach dem F1-Startampel-Countdown so schnell wie möglich auf das grüne GO-Signal.',
+      steuerung: 'Tippe blitzschnell irgendwo auf die große Start-Fläche, sobald die Ampel auf Grün umschaltet.',
+      regeln: 'Frühstarts während der roten Ampelphase, zu langsames Tippen oder Reagieren auf gelb/rote BLUFF-Finten kosten einen Schild.',
+      tipp: 'Lass den Finger ruhig kurz über dem Display schweben statt hektisch zu zucken – ab höheren Stufen werden die Zeitfenster (900→260 ms) extrem eng.'
+    },
+    matrix: {
+      title: 'MATRIX-SCAN // BLITZ',
+      summary: 'Cyan-Felder sofort antippen · Gold bringt Bonus · Rote ✕ Stör-Pads ignorieren',
+      ziel: 'Erfasse und tippe jedes aufleuchtende Cyan-Feld im Batak-Raster (3×3 bis 5×5) so schnell wie möglich.',
+      steuerung: 'Tippe die beleuchteten Felder direkt mit beiden Daumen an.',
+      regeln: 'Rote ✕ Stör-Pads oder leere Felder zu berühren kostet einen Schild und setzt deine Combo zurück.',
+      tipp: 'Halte deinen Blick zentral in der Mitte des Rasters und nutze dein peripheres Sichtfeld – so sparst du wertvolle Blicksprünge bei 5×5.'
+    },
+    filter: {
+      title: 'IMPULS-FILTER // NEURO-GATE',
+      summary: 'Grün (GO) = 1× tippen · Gold (2×) = doppelt tippen · Rot (⊘) = Finger stillhalten',
+      ziel: 'Filtere unter Zeitdruck blitzschnell zwischen Go-Impulsen, Doppel-Taps und Sperr-Signalen.',
+      steuerung: 'Tippe auf das zentrale Neuro-Gate bei Grün (1×) und Gold (2× schnell hintereinander).',
+      regeln: 'Tippen bei rotem ⊘ Sperr-Signal oder Ablauf des Zeitfensters bei GO/2× kostet sofort einen Schild.',
+      tipp: 'Lass dich vom Rhythmus nicht verleiten: Bei hohem Tempo entscheidet saubere Impulskontrolle mehr als blindes Draufdrücken.'
+    },
+    flanker: {
+      title: 'VEKTOR-FLANKER // STURM',
+      summary: 'NUR der mittlere Pfeil zählt · Äußere Störpfeile ignorieren · Tippen oder Wischen',
+      ziel: 'Erkenne blitzschnell die Richtung des mittleren Pfeils innerhalb einer 5-Pfeil-Formation.',
+      steuerung: 'Wische auf dem Bildschirm in die Richtung des mittleren Pfeils oder tippe die entsprechende Pfeiltaste.',
+      regeln: 'Falsche Richtungs-Eingaben durch ablenkende Außenpfeile kosten einen Schild.',
+      tipp: 'Fixiere strikt das Zentrum der Anzeige – ab Stufe 2 kommen zusätzlich Hoch/Runter-Vektoren hinzu.'
+    },
+    stopp: {
+      title: 'PRÄZISIONS-STOPP // CHRONO-CUT',
+      summary: 'Licht-Cursor exakt im Zielkorridor stoppen · Ab Stufe 3 mit Blind-Zone',
+      ziel: 'Stoppe den bewegten Licht-Cursor genau innerhalb des markierten Cyan-Zielkorridors.',
+      steuerung: 'Tippe im exakten Moment auf den großen STOPP-Button.',
+      regeln: 'Stoppst du vor oder hinter dem Zielkorridor, verlierst du einen Schild.',
+      tipp: 'Ab Stufe 3 verdeckt eine Blind-Zone den Anflug – zähle das Tempo im Kopf weiter, statt auf das Wiederauftauchen zu warten.'
+    },
+    radar: {
+      title: 'RADAR-ABFANG // SEKTOR-ALARM',
+      summary: 'Rote Kontakte vor dem Kern antippen · Blaue Zivil-Signale durchfliegen lassen',
+      ziel: 'Fange alle feindlichen Kontakte ab, die von außen auf das Radar-Zentrum zufliegen.',
+      steuerung: 'Tippe feindliche Punkte direkt auf dem Radar-Kreis an (großzügige Touch-Hitbox).',
+      regeln: 'Ein feindlicher Einschlag im Zentrum oder das Antippen eines blauen ZIVIL-Signals kostet einen Schild.',
+      tipp: 'Scanne im Kreis entlang des äußeren Rings – je früher du Kontakte abfängst, desto mehr Zeit bleibt bei mehreren Zielen.'
+    },
+    kette: {
+      title: 'KETTENSCHLAG // SEQUENZ-RUSH',
+      summary: 'Felder in Reihenfolge (1→2→3… / 1-A-2-B) antippen · Rote ✕ Köder ignorieren',
+      ziel: 'Tippe alle angezeigten Felder in der exakten aufsteigenden Sequenz ab.',
+      steuerung: 'Tippe die gesuchten Ziffern/Buchstaben im Raster der Reihe nach an (das nächste Ziel steht oben).',
+      regeln: 'Ein falscher Schritt oder das Berühren roter ✕ Köder-Felder kostet einen Schild.',
+      tipp: 'Während dein Finger das aktuelle Feld tippt, suche mit den Augen bereits das übernächste Ziel – besonders ab Stufe 3 bei 1-A-2-B.'
+    },
+    dual: {
+      title: 'DUAL-LOCK // KERN-STABILITÄT',
+      summary: 'Links HALTEN/LOSLASSEN für den Korridor · Rechts Cyan-Signale antippen',
+      ziel: 'Stabilisiere gleichzeitig links den Energie-Druck und tippe rechts alle aufleuchtenden Signale.',
+      steuerung: 'Echtes Zwei-Daumen-Multi-Touch: Linker Daumen hält/löst den HALTEN-Button (Desktop: Leertaste), rechter Daumen tippt das 2×2-Feld.',
+      regeln: 'Verlässt der Balken links zu lange den Cyan-Korridor oder tippst du rechts ein falsches Feld, verlierst du einen Schild.',
+      tipp: 'Arbeite links mit kurzen, rhythmischen Tipp-Pulsen statt dauerhaftem Drücken – so bleibt der Balken fast automatisch in der Mitte.'
+    },
+    abriss: {
+      title: 'SPANNUNGS-ABRISS // KINETIK-RELEASE',
+      summary: 'Beide Daumen halten · Rot = LOSLASSEN · Amber = SEITWÄRTS ZIEHEN · Violett = HALTEN',
+      ziel: 'Trainiere blitzschnelles Loslassen (Release-Reaktion) und bimanuale Entkopplung beider Hände.',
+      steuerung: 'Lege BEIDE Daumen dauerhaft auf LINKS & RECHTS. Bei roter ÜBERSPANNUNG genau diesen Daumen sofort abheben (anderen halten!) und wieder auflegen. Bei Amber-BYPASS den Daumen seitlich ziehen.',
+      regeln: 'Falschen Daumen abheben, zu spät reagieren oder bei violettem PHANTOM-Funken zucken kostet einen Schild.',
+      tipp: 'Achte auf das leise Grund-Summen: Solange es läuft, stehen beide Klemmen sauber unter Spannung und du bist bereit für den sofortigen Abriss.'
+    },
+    prisma: {
+      title: 'PRISMA-ECHO // BLIND-RICOCHET',
+      summary: 'Abprall in der Tarn-Kammer berechnen · Auslass-Tor T1–T4 bei Ankunft tippen',
+      ziel: 'Verfolge den Eintrittswinkel eines Licht-Impulses in die abgedunkelte Kammer und fange ihn am richtigen Auslass-Tor ab.',
+      steuerung: 'Tippe eines der vier Auslass-Tore (T1–T4) genau dann an, wenn der Impuls das Tor erreicht.',
+      regeln: 'Falsches Tor, deutlich zu frühes Tippen oder ein Durchbruch des Impulses kosten einen Schild.',
+      tipp: 'Nutze Kopfhörer oder Ton: Der unsichtbare Abprall in der Mitte erzeugt einen stereo-gepannten Glas-Pluck (links/rechts), der dir beim Timing hilft.'
+    },
+    schwarm: {
+      title: 'PHANTOM-SCHWARM // MOT-INTERCEPT',
+      summary: 'Cyan-Kerne merken (1,25s) · Im Schwarm verfolgen · Bei Ring-Ping nur eigene Kerne tippen',
+      ziel: 'Verfolge mehrere bewegte Ziel-Kerne gleichzeitig (Multiple Object Tracking), nachdem sich alle Kapseln gleichfarbig getarnt haben.',
+      steuerung: 'Sendet eine Kapsel einen pulsierenden Amber-Ring: Tippe sie direkt an, wenn sie zu deinen gemerkten Ziel-Kernen gehört.',
+      regeln: 'Einen Köder mit Ring anzutippen oder einen echten Ziel-Kern-Ping ablaufen zu lassen kostet einen Schild.',
+      tipp: 'Verfolge nicht jede Kapsel einzeln mit den Augen, sondern bilde im Kopf ein gedankliches Dreieck/Viereck zwischen deinen Ziel-Kernen.'
+    },
+    svt: {
+      title: 'SCIENCE 01 // STROBE-MODULATOR (SVT)',
+      summary: 'Rhythmische LCD-Shutter-Blende über jedem Spielfeld · 1-Tap Not-Aus oben rechts (⚡)',
+      ziel: 'Trainiert die visuelle Prädiktion wie mit Profi-Shutter-Brillen: Das Gehirn muss Bewegungen während kurzer Dunkelphasen blind überbrücken.',
+      steuerung: 'Wähle Frequenz (4 Hz, 7 Hz oder ADAPTIV), Sichtzeit (50%/38%/28%) & Shutter-Typ und starte über SVT-Schnellstart oder einen beliebigen Modus.',
+      regeln: 'Der Shutter blockiert niemals Eingaben und lässt sich oben rechts über die ⚡-Pill jederzeit mit 1 Tap abschalten.',
+      tipp: 'Laut Forschung (SVT < 10 Hz, < 50% Sichtzeit) sind kurze, hochkonzentrierte 10-Minuten-Peak-Blöcke deutlich effektiver als endloses Dauerspielen.'
+    },
+    ssrt: {
+      title: 'SCIENCE 02 // NOT-STOPP (SSRT-PRO)',
+      summary: 'Grünen Pfeil sofort tippen · Bei rotem STOPP / Brems-Ton Bewegung sofort abbrechen',
+      ziel: 'Misst und trainiert deine echte präfrontale Notbremse (Integrations-SSRT nach Verbruggen et al.) im Flug.',
+      steuerung: 'Tippe bei grünem Pfeil so schnell wie möglich die passende Richtung. Feuert kurz danach STOPP (rot + Doppel-Brems-Ton), brich sofort ab und tippe NICHT.',
+      regeln: 'Nicht künstlich abwarten! Zu langsames Reagieren auf GO löst den Anti-Warte-Detektor aus; Überfahren von STOPP senkt die SSD-Schwelle.',
+      tipp: 'Die 1-Up/1-Down-Staircase regelt dich automatisch auf ~50% Stopp-Erfolg ein – Fehler bei Stopp-Signalen sind Teil der exakten Messung.'
+    },
+    sakkade: {
+      title: 'SCIENCE 03 // ANTI-SAKKADE (BLIND-FOKUS)',
+      summary: 'Mitte fixieren · PRO (Cyan) = Blitz tippen · ANTI (Amber) = exakt GEGENÜBER tippen',
+      ziel: 'Trainiert willentliche Blick- und Reflexhemmung gegen automatische periphere Lockreize.',
+      steuerung: 'Fixiere das zentrale Kreuz/Symbol. Bei PRO (Cyan) tippst du den aufblitzenden Sektor direkt an. Bei ANTI (Amber) tippst du blitzschnell den exakt gegenüberliegenden Sektor.',
+      regeln: 'Dem Reflex zu folgen und bei ANTI auf den Blitz selbst zu tippen zählt als Reflex-Falle.',
+      tipp: 'Je ruhiger dein Blick auf dem Zentrum ruht, desto schneller erkennt dein Gehirn das Gegenfeld ohne Umweg.'
+    },
+    quadrant: {
+      title: 'SCIENCE 04 // QUADRANT-SHIFT (TASK-SWITCH)',
+      summary: 'OBEN = Form (◆ L / ● R) · UNTEN = Zahl (<5/>5 oder UNG/GER) · Regel wechselt pro Zone',
+      ziel: 'Minimiert kognitive Umschaltkosten (Switch-Costs), wenn sich Entscheidungsregeln laufend ändern.',
+      steuerung: 'OBEN (Zone A · Cyan): Nur die FORM zählt (◆ = Links, ● = Rechts), Zahl ignorieren. UNTEN (Zone B · Amber): Nur die ZAHL zählt, Form ignorieren.',
+      regeln: 'Tippen nach der alten Regel nach einem Zonen-Wechsel verursacht einen Regel-Fehler.',
+      tipp: 'Sag dir beim Zonen-Sprung blitzschnell das Stichwort „FORM“ oder „ZAHL“ im Kopf vor – das halbiert deine Switch-Cost.'
+    },
+    staircase: {
+      title: 'SCIENCE 05 // ADAPTIVE STAIRCASE & 10-MIN PRO',
+      summary: '3 Treffer = schneller · 1 Fehler = leichter · Hält dich exakt an deiner 79,4%-Grenze',
+      ziel: 'Hält dein Nervensystem nach dem Levitt 3-Up/1-Down-Prinzip exakt an der 79,4%-Neuroplastizitäts-Grenze und misst echten ZNS-Ermüdungs-Drift.',
+      steuerung: 'Im 5-/10-Min-Pro-Protokoll durchläufst du 4 Phasen: (1) Quiet-Eye (Sonde ruhig fixieren, nur bei ● tippen, ◆ ignorieren), (2) Matrix, (3) Vektor + 15% Rot-Stopp, (4) Interzeption.',
+      regeln: '3 fehlerfreie Treffer steigern das Limit automatisch; 1 Fehler/Timeout senkt es leicht ab (Reversal).',
+      tipp: 'Achte im Laborbericht auf deinen Ermüdungs-Split: Bleibt dein Drift unter +22 ms, arbeitet dein ZNS hochstabil.'
+    }
+  };
+
+  let currentGuideId = 'spuren';
+  const GuideModal = {
+    onStart: null,
+    renderBlocks(id) {
+      const g = GUIDES[id] || GUIDES.spuren;
+      return `
+        <div class="guide-block"><span class="guide-lbl">ZIEL</span><div class="guide-txt">${g.ziel}</div></div>
+        <div class="guide-block"><span class="guide-lbl">STEUERUNG</span><div class="guide-txt">${g.steuerung}</div></div>
+        <div class="guide-block"><span class="guide-lbl warn">REGELN &amp; ACHTUNG</span><div class="guide-txt">${g.regeln}</div></div>
+        <div class="guide-block"><span class="guide-lbl tip">PRO-TIPP / WISSENSCHAFT</span><div class="guide-txt">${g.tipp}</div></div>`;
+    },
+    open(id, startCb = null) {
+      const g = GUIDES[id] || GUIDES.spuren;
+      $('guideTitle').textContent = g.title;
+      $('guideBody').innerHTML = this.renderBlocks(id);
+      this.onStart = startCb;
+      $('guideStartBtn').style.display = startCb ? 'inline-flex' : 'none';
+      $('guideOverlay').classList.add('open');
+    },
+    close() { $('guideOverlay').classList.remove('open'); }
+  };
+
+  const setHintBar = (elId, guideId) => {
+    const el = $(elId), g = GUIDES[guideId];
+    if (el && g) el.innerHTML = `<strong>KURZINFO:</strong> ${g.summary}`;
+  };
+
+  const toggleOpt = open => {
+    $('optBackdrop').classList.toggle('open', open);
+    $('optDrawer').classList.toggle('open', open);
+  };
+
+  const applyTheme = t => {
+    document.documentElement.setAttribute('data-theme', t);
+    $('metaTheme').setAttribute('content', t === 'keramik' ? '#f3f2ee' : '#07090d');
+    SafeStore.set('theme', t);
+    document.querySelectorAll('[data-action="theme-set"]').forEach(x => x.classList.toggle('active', x.dataset.val === t));
+  };
+
+  /* ============================================================
+     6. TAB 1: SPUREN // QUANTUM-KINETIK ARCADE
+  ============================================================ */
+  const Spuren = {
+    cfg: { mode: 'eskalation', lanes: 4, tap: 'zone', shields: 3, speed: 1.0 },
+    setCfg(k, val, btn) {
+      this.cfg[k] = (k === 'lanes' || k === 'shields' || k === 'speed') ? Number(val) : val;
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === btn));
+      }
+      if (k === 'mode') $('spSpeedWrap').style.display = this.cfg.mode === 'endlos' ? 'block' : 'none';
+    },
+
+    start() {
+      Session.start();
+      currentGuideId = 'spuren';
+      setHintBar('spHintBar', 'spuren');
+      Nav.goPlay('v-spuren-play');
+      Strobe.comboRef = 0;
+      Strobe.startRun($('spStrobe'));
+
+      const cv = $('spCanvas'), ctx = cv.getContext('2d');
+      const lanes = this.cfg.lanes, mode = this.cfg.mode, tapMode = this.cfg.tap;
+      const keysMap = { 3: ['d', 'f', 'j'], 4: ['d', 'f', 'j', 'k'], 5: ['s', 'd', 'f', 'j', 'k'], 6: ['s', 'd', 'f', 'j', 'k', 'l'] }[lanes];
+      const laneCols = ['#2ee6c5', '#38bdf8', '#a78bfa', '#f472b6', '#f5a623', '#34d399'];
+
+      let W = 360, H = 640, dpr = Math.min(2, window.devicePixelRatio || 1);
+      const resize = () => {
+        const r = cv.parentElement.getBoundingClientRect();
+        W = Math.max(280, r.width); H = Math.max(360, r.height);
+        cv.width = W * dpr; cv.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      const ro = new ResizeObserver(resize); ro.observe(cv.parentElement);
+      Session.onCleanup(() => ro.disconnect());
+
+      let score = 0, combo = 0, maxCombo = 0, hits = 0, misses = 0, shields = this.cfg.shields;
+      let chrono = 0, chronoLeft = 0, elapsed = 0, spawnAcc = 0, sector = 1;
+      let tiles = [], ripples = [], rings = [], floats = [], padGlow = new Array(lanes).fill(0);
+      let rts = [], speedHist = [];
+
+      const hitY = () => tapMode === 'zone' ? H * 0.80 : H * 0.88;
+      const updateHUD = () => {
+        $('spScore').textContent = score;
+        $('spCombo').textContent = '×' + Math.min(8, 1 + Math.floor(combo / 8));
+        $('spShields').textContent = '◆'.repeat(Math.max(0, shields));
+        if (mode === 'quanten') {
+          const avg = rts.length ? Math.round(rts.reduce((a, b) => a + b, 0) / rts.length) : 0;
+          $('spExtra').textContent = avg ? avg + 'ms' : 'Q-REFLEX';
+        } else {
+          $('spExtra').textContent = mode === 'eskalation' ? (sector > 8 ? 'OVERDRIVE' : 'S0' + sector) : 'ENDLOS';
+        }
+        const cb = $('btnChrono');
+        cb.textContent = chronoLeft > 0 ? `CHRONO ${chronoLeft.toFixed(1)}s` : `CHRONO ${Math.min(100, Math.round(chrono))}%`;
+        cb.classList.toggle('active', chrono >= 100 || chronoLeft > 0);
+      };
+      updateHUD();
+
+      const triggerChrono = () => {
+        if (chrono >= 100 && chronoLeft <= 0) {
+          chrono = 0; chronoLeft = 6.0; AudioEng.playChrono(); updateHUD();
+        }
+      };
+      const onChronoClick = () => triggerChrono();
+      $('btnChrono').addEventListener('click', onChronoClick);
+      Session.onCleanup(() => $('btnChrono').removeEventListener('click', onChronoClick));
+
+      const spawnTile = () => {
+        const l = Math.floor(Math.random() * lanes);
+        const isRes = Math.random() < 0.11;
+        const isAnti = mode === 'quanten' && !isRes && Math.random() < 0.18;
+        const ghost = mode === 'quanten' && !isAnti ? (l + 1 + Math.floor(Math.random() * (lanes - 1))) % lanes : -1;
+        tiles.push({ lane: l, ghost, collapsed: ghost < 0, y: -76, h: 74, isRes, isAnti, collapseAt: 0, hit: false });
+        if (mode === 'eskalation' && sector >= 3 && Math.random() < (sector >= 5 ? 0.28 : 0.14)) {
+          const l2 = (l + 1 + Math.floor(Math.random() * (lanes - 1))) % lanes;
+          tiles.push({ lane: l2, ghost: -1, collapsed: true, y: -76, h: 74, isRes: false, isAnti: false, collapseAt: 0, hit: false });
+        }
+      };
+
+      const finish = () => {
+        const key = `sp_best_${mode}_${lanes}`;
+        const best = Math.max(score, SafeStore.get(key, 0));
+        SafeStore.set(key, best);
+        const acc = hits + misses ? Math.round(hits / (hits + misses) * 100) : 0;
+        const avgRt = rts.length ? Math.round(rts.reduce((a, b) => a + b, 0) / rts.length) : null;
+        const ptsSvg = speedHist.length > 1 ? speedHist.map((v, i) => `${(i / (speedHist.length - 1)) * 280},${60 - Math.min(54, v * 0.08)}`).join(' ') : '0,50 280,50';
+        Modal.show({
+          kicker: `SPUREN // ${mode.toUpperCase()} (${lanes} SPALTEN)`,
+          title: score >= best && score > 0 ? 'NEUER HIGHSCORE!' : 'LAUF-ANALYSE',
+          html: `
+            <div class="stat-row">
+              <div class="stat-box"><span class="stat-k">SCORE</span><span class="stat-v" style="color:var(--accent)">${score}</span></div>
+              <div class="stat-box"><span class="stat-k">BEST</span><span class="stat-v">${best}</span></div>
+              <div class="stat-box"><span class="stat-k">GENAUIGKEIT</span><span class="stat-v">${acc}%</span></div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-box"><span class="stat-k">MAX COMBO</span><span class="stat-v">${maxCombo}</span></div>
+              <div class="stat-box"><span class="stat-k">TREFFER</span><span class="stat-v">${hits}</span></div>
+              <div class="stat-box"><span class="stat-k">${avgRt ? 'Ø REAKTION' : 'SEKTOR'}</span><span class="stat-v">${avgRt ? avgRt + 'ms' : 'S0' + sector}</span></div>
+            </div>
+            <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;">
+              <div class="mono" style="font-size:9px;color:var(--muted);margin-bottom:4px;">TEMPO-TELEMETRIE</div>
+              <svg viewBox="0 0 280 64" width="100%" height="64"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${ptsSvg}"/></svg>
+            </div>`,
+          replay: () => this.start()
+        });
+      };
+
+      const loseShield = (x, y, txt) => {
+        misses++; combo = 0; Strobe.comboRef = 0; shields--;
+        AudioEng.playErr();
+        floats.push({ x, y, txt: txt || 'FEHLER', col: '#ff4f6d', a: 1 });
+        updateHUD();
+        if (shields <= 0) finish();
+      };
+
+      const registerHit = (t, x, y) => {
+        t.hit = true;
+        if (t.isAnti) { loseShield(x, y, 'ANTIMATERIE!'); return; }
+        hits++; combo++; Strobe.comboRef = combo;
+        if (combo > maxCombo) maxCombo = combo;
+        const mult = Math.min(8, 1 + Math.floor(combo / 8)) * (chronoLeft > 0 ? 2 : 1);
+        let pts = 100 * mult, lbl = '+' + pts;
+        if (tapMode === 'direct' && y < H * 0.45) { pts += 60 * mult; lbl = 'BLITZ +' + pts; }
+        if (t.collapseAt > 0) {
+          const rt = Math.round(performance.now() - t.collapseAt);
+          if (rt > 60 && rt < 1500) { rts.push(rt); lbl = rt + 'ms'; }
+        }
+        if (t.isRes) { chrono = Math.min(100, chrono + 25); lbl = '+25% CHRONO'; AudioEng.playChrono(); }
+        else { chrono = Math.min(100, chrono + 3.5); AudioEng.playNote(t.lane); }
+        score += pts;
+        ripples.push({ x, y, r: 6, a: 0.9 });
+        rings.push({ x, y, r: 10, a: 1, col: laneCols[t.lane % laneCols.length] });
+        floats.push({ x, y: y - 16, txt: lbl, col: t.isRes ? '#f5a623' : '#2ee6c5', a: 1 });
+        updateHUD();
+      };
+
+      const handleLaneInput = (lane, py) => {
+        if (!Session.active) return;
+        padGlow[lane] = 1;
+        const hy = hitY();
+        const cand = tiles.filter(t => !t.hit && t.lane === lane && (t.collapsed || mode !== 'quanten'));
+        if (tapMode === 'direct') {
+          const target = cand.find(t => py === null || (py >= t.y - 34 && py <= t.y + t.h + 34)) || cand[0];
+          if (target && target.y + target.h > 0) { registerHit(target, (lane + 0.5) * (W / lanes), target.y + target.h / 2); return; }
+        } else {
+          const target = cand.find(t => Math.abs((t.y + t.h / 2) - hy) < 78);
+          if (target) { registerHit(target, (lane + 0.5) * (W / lanes), hy); return; }
+        }
+        loseShield((lane + 0.5) * (W / lanes), py || hy, 'LEER');
+      };
+
+      const onPtr = e => {
+        e.preventDefault();
+        const r = cv.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        const lane = Math.max(0, Math.min(lanes - 1, Math.floor(x / (W / lanes))));
+        handleLaneInput(lane, y);
+      };
+      const onKey = e => {
+        if (e.repeat) return;
+        if (e.code === 'Space') { e.preventDefault(); triggerChrono(); return; }
+        const idx = keysMap.indexOf(e.key.toLowerCase());
+        if (idx >= 0) handleLaneInput(idx, null);
+      };
+      cv.addEventListener('pointerdown', onPtr, { passive: false });
+      window.addEventListener('keydown', onKey);
+      Session.onCleanup(() => {
+        cv.removeEventListener('pointerdown', onPtr);
+        window.removeEventListener('keydown', onKey);
+      });
+
+      let last = performance.now();
+      const loop = now => {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        elapsed += dt;
+        if (chronoLeft > 0) { chronoLeft = Math.max(0, chronoLeft - dt); updateHUD(); }
+        if (mode === 'eskalation') sector = Math.min(9, 1 + Math.floor(elapsed / 12));
+        const baseSpd = mode === 'endlos' ? 310 * this.cfg.speed : (270 + Math.min(340, elapsed * 5.2));
+        const spd = baseSpd * (chronoLeft > 0 ? 0.6 : 1);
+        if (Math.floor(elapsed * 2) > speedHist.length) speedHist.push(spd);
+
+        const interval = Math.max(0.24, (mode === 'endlos' ? 0.62 / this.cfg.speed : 0.72 - Math.min(0.42, elapsed * 0.0055))) * (chronoLeft > 0 ? 1.35 : 1);
+        spawnAcc += dt;
+        if (spawnAcc >= interval) { spawnAcc = 0; spawnTile(); }
+
+        const lw = W / lanes, hy = hitY(), colHorizon = tapMode === 'direct' ? H * 0.25 : H * 0.42;
+
+        ctx.clearRect(0, 0, W, H);
+        const isLight = document.documentElement.getAttribute('data-theme') === 'keramik';
+        ctx.fillStyle = isLight ? 'rgba(17,23,34,0.12)' : 'rgba(132,148,176,0.14)';
+        for (let gx = 20; gx < W; gx += 32) {
+          for (let gy = 20; gy < H; gy += 32) {
+            let off = 0;
+            for (const rp of ripples) {
+              const d = Math.hypot(gx - rp.x, gy - rp.y);
+              if (Math.abs(d - rp.r) < 28) off += Math.sin((d - rp.r) * 0.2) * 3 * rp.a;
+            }
+            ctx.fillRect(gx + off, gy + off, 2, 2);
+          }
+        }
+        ctx.strokeStyle = isLight ? 'rgba(17,23,34,0.1)' : 'rgba(255,255,255,0.06)';
+        for (let i = 1; i < lanes; i++) { ctx.beginPath(); ctx.moveTo(i * lw, 0); ctx.lineTo(i * lw, H); ctx.stroke(); }
+
+        if (mode === 'quanten') {
+          ctx.strokeStyle = 'rgba(157,122,255,0.55)'; ctx.setLineDash([6, 6]);
+          ctx.beginPath(); ctx.moveTo(0, colHorizon); ctx.lineTo(W, colHorizon); ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        if (tapMode === 'zone') {
+          ctx.fillStyle = isLight ? 'rgba(18,88,220,0.05)' : 'rgba(16,21,32,0.85)';
+          ctx.fillRect(0, hy + 36, W, H - (hy + 36));
+          for (let i = 0; i < lanes; i++) {
+            padGlow[i] = Math.max(0, padGlow[i] - dt * 5);
+            const px = i * lw + 6, pw = lw - 12;
+            ctx.fillStyle = padGlow[i] > 0 ? `rgba(46,230,197,${0.25 * padGlow[i]})` : (isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)');
+            ctx.strokeStyle = padGlow[i] > 0 ? '#2ee6c5' : (isLight ? '#cfd3dc' : '#232e42');
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(px, hy - 30, pw, 60, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isLight ? '#5a677d' : '#8494b0'; ctx.font = '700 11px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(keysMap[i].toUpperCase(), i * lw + lw / 2, hy + 4);
+          }
+        }
+
+        for (let i = tiles.length - 1; i >= 0; i--) {
+          const t = tiles[i];
+          if (t.hit) { tiles.splice(i, 1); continue; }
+          t.y += spd * dt;
+          if (!t.collapsed && t.y + t.h / 2 >= colHorizon) { t.collapsed = true; t.collapseAt = performance.now(); }
+          if (t.y > H + 10) {
+            tiles.splice(i, 1);
+            if (t.isAnti) { score += 150; floats.push({ x: (t.lane + 0.5) * lw, y: H - 60, txt: '+150 DISZIPLIN', col: '#2ee6c5', a: 1 }); updateHUD(); }
+            else loseShield((t.lane + 0.5) * lw, hy, 'VERPASST');
+            continue;
+          }
+          const drawBox = (ln, alpha) => {
+            const x = ln * lw + 7, w = lw - 14;
+            ctx.save(); ctx.globalAlpha = alpha;
+            const col = t.isAnti ? '#ff4f6d' : (t.isRes ? '#f5a623' : laneCols[ln % laneCols.length]);
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.roundRect(x, t.y, w, t.h, 10); ctx.fill();
+            ctx.fillStyle = '#061014'; ctx.font = '800 13px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(t.isAnti ? '⊘' : (t.isRes ? '◈' : '▪'), x + w / 2, t.y + t.h / 2 + 5);
+            if (tapMode === 'direct' && t.collapsed && !t.isAnti) {
+              ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+              ctx.strokeRect(x - 2, t.y - 2, w + 4, t.h + 4);
+            }
+            ctx.restore();
+          };
+          if (!t.collapsed && t.ghost >= 0) { drawBox(t.lane, 0.45); drawBox(t.ghost, 0.45); }
+          else drawBox(t.lane, 1);
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i]; rp.r += 240 * dt; rp.a -= 1.8 * dt;
+          if (rp.a <= 0) ripples.splice(i, 1);
+        }
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i]; rg.r += 140 * dt; rg.a -= 2.4 * dt;
+          if (rg.a <= 0) { rings.splice(i, 1); continue; }
+          ctx.save(); ctx.strokeStyle = rg.col; ctx.globalAlpha = rg.a; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = k * Math.PI / 3;
+            const px = rg.x + Math.cos(a) * rg.r, py = rg.y + Math.sin(a) * rg.r;
+            k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          }
+          ctx.closePath(); ctx.stroke(); ctx.restore();
+        }
+        for (let i = floats.length - 1; i >= 0; i--) {
+          const fl = floats[i]; fl.y -= 48 * dt; fl.a -= 1.6 * dt;
+          if (fl.a <= 0) { floats.splice(i, 1); continue; }
+          ctx.save(); ctx.globalAlpha = fl.a; ctx.fillStyle = fl.col;
+          ctx.font = '800 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(fl.txt, fl.x, fl.y); ctx.restore();
+        }
+        Session.raf(loop);
+      };
+      Session.raf(loop);
+    }
+  };
+
+  /* ============================================================
+     7. 11 CORE MODULES REGISTRY (OHNE STROOP)
+  ============================================================ */
+  const MODULES = [
+    { id: 'impuls', name: 'IMPULS', axis: 'speed', desc: 'F1-Startampel & Bluffs' },
+    { id: 'matrix', name: 'MATRIX-SCAN', axis: 'scan', desc: '3×3 → 5×5 Batak-Grid' },
+    { id: 'filter', name: 'IMPULS-FILTER', axis: 'kontrolle', desc: 'Go / No-Go & Phase-Shift' },
+    { id: 'flanker', name: 'VEKTOR-FLANKER', axis: 'fokus', desc: '5-Pfeil-Formation & Swipe' },
+    { id: 'stopp', name: 'PRÄZISIONS-STOPP', axis: 'speed', desc: 'Zeit-Interzeption & Blind-Zone' },
+    { id: 'radar', name: 'RADAR-ABFANG', axis: 'scan', desc: '360° Sektor-Radar' },
+    { id: 'kette', name: 'KETTENSCHLAG', axis: 'fokus', desc: 'Sequenz 1→8 & 1-A-2-B' },
+    { id: 'dual', name: 'DUAL-LOCK', axis: 'split', desc: 'Two-Thumb Druck + Matrix' },
+    { id: 'abriss', name: 'SPANNUNGS-ABRISS', axis: 'kontrolle', desc: 'Loslassen & Bypass-Slide', isNew: true },
+    { id: 'prisma', name: 'PRISMA-ECHO', axis: 'raum', desc: '2D Blind-Spiegelkammer', isNew: true },
+    { id: 'schwarm', name: 'PHANTOM-SCHWARM', axis: 'split', desc: 'Multiple Object Tracking', isNew: true }
+  ];
+
+  /* ============================================================
+     8. SHARED ENGINE (11 MINIGAMES + TRAINING + 4 SCIENCE LABS)
+  ============================================================ */
+  const Engine = {
+    state: null,
+    launch(modId, opts = {}) {
+      Session.start();
+      currentGuideId = modId;
+      setHintBar('engHintBar', modId);
+      Nav.goPlay('v-engine-play');
+      const arena = $('engArena');
+      arena.innerHTML = '';
+      Strobe.comboRef = 0;
+      Strobe.startRun($('engStrobe'));
+
+      const isEndless = opts.mode === 'endless' || opts.kind === 'mini';
+      const maxShields = opts.shields || (isEndless ? MiniHub.shields : 3);
+      const targetHits = opts.targetHits || (opts.dur === 'kurz' ? 12 : opts.dur === 'pro' ? 28 : 18);
+
+      const st = this.state = {
+        modId, opts, isEndless, score: 0, combo: 0, maxCombo: 0, hits: 0, misses: 0,
+        flawless: 0, lvl: 1, shields: maxShields, maxShields, targetHits, rts: [],
+        addHit(pts = 100, rt = null) {
+          this.hits++; this.combo++; this.flawless++; Strobe.comboRef = this.combo;
+          if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+          if (rt && rt > 40 && rt < 2500) this.rts.push(rt);
+          const mult = Math.min(8, 1 + Math.floor(this.combo / 5));
+          this.score += pts * mult;
+          if (this.isEndless && this.flawless > 0 && this.flawless % 25 === 0 && this.shields < this.maxShields) {
+            this.shields++; Engine.toast('+1 SCHILD COMEBACK');
+          }
+          const newLvl = 1 + Math.floor(this.hits / 6);
+          if (this.isEndless && newLvl > this.lvl) {
+            this.lvl = newLvl; AudioEng.playLevel(); Engine.toast('STUFE ' + this.lvl);
+          } else AudioEng.playNote(this.hits % 6);
+          Engine.syncHUD();
+          if (!this.isEndless && this.hits >= this.targetHits) Engine.finish(true);
+        },
+        addMiss(msg) {
+          this.misses++; this.combo = 0; this.flawless = 0; Strobe.comboRef = 0;
+          this.shields--; AudioEng.playErr();
+          if (msg) Engine.toast(msg);
+          Engine.syncHUD();
+          if (this.shields <= 0) Engine.finish(false);
+        }
+      };
+
+      $('engTitle').textContent = opts.title || (MODULES.find(m => m.id === modId)?.name || modId.toUpperCase());
+      this.syncHUD();
+
+      const runner = this.runners[modId];
+      if (runner) runner(arena, st);
+    },
+
+    syncHUD() {
+      const s = this.state; if (!s) return;
+      $('engScore').textContent = s.score;
+      $('engCombo').textContent = '×' + Math.min(8, 1 + Math.floor(s.combo / 5));
+      $('engShields').textContent = '◆'.repeat(Math.max(0, s.shields));
+      const pct = s.isEndless ? ((s.hits % 6) / 6) * 100 : (s.hits / s.targetHits) * 100;
+      $('engStageFill').style.width = Math.min(100, pct) + '%';
+    },
+
+    toast(txt) {
+      const t = $('engLvlToast');
+      t.textContent = txt; t.classList.add('show');
+      Session.setTimeout(() => t.classList.remove('show'), 1100);
+    },
+
+    finish(won) {
+      const s = this.state; if (!s) return;
+      if (s.opts.onDone) { Session.stopAll(); s.opts.onDone(s); return; }
+      const acc = s.hits + s.misses ? Math.round(s.hits / (s.hits + s.misses) * 100) : 0;
+      const avgRt = s.rts.length ? Math.round(s.rts.reduce((a, b) => a + b, 0) / s.rts.length) : null;
+
+      if (s.opts.kind === 'mini') {
+        const ms = SafeStore.get('mini_stats', {});
+        const prev = ms[s.modId] || { best: 0, maxLvl: 1 };
+        ms[s.modId] = { best: Math.max(prev.best, s.score), maxLvl: Math.max(prev.maxLvl, s.lvl) };
+        SafeStore.set('mini_stats', ms);
+      } else {
+        const mod = MODULES.find(m => m.id === s.modId);
+        if (mod) Training.recordAxis(mod.axis, Math.min(100, Math.round(acc * 0.6 + Math.min(40, s.score / 80))));
+      }
+
+      const medal = MiniHub.medal(s.lvl);
+      Modal.show({
+        kicker: s.opts.kind === 'mini' ? `MINISPIEL // ${s.modId.toUpperCase()}` : `TRAINING // ${s.modId.toUpperCase()}`,
+        title: won ? 'STATION ABGESCHLOSSEN' : `STUFE ${s.lvl} · ${medal}`,
+        html: `
+          <div class="stat-row">
+            <div class="stat-box"><span class="stat-k">SCORE</span><span class="stat-v" style="color:var(--accent)">${s.score}</span></div>
+            <div class="stat-box"><span class="stat-k">GENAUIGKEIT</span><span class="stat-v">${acc}%</span></div>
+            <div class="stat-box"><span class="stat-k">${avgRt ? 'Ø RT' : 'MAX COMBO'}</span><span class="stat-v">${avgRt ? avgRt + 'ms' : s.maxCombo}</span></div>
+          </div>`,
+        replay: () => this.launch(s.modId, s.opts)
+      });
+    },
+
+    runners: {
+      // 1. IMPULS
+      impuls(arena, st) {
+        arena.innerHTML = `<div class="mono" id="impMsg" style="font-size:13px;color:var(--muted);margin-bottom:14px;">BEREIT...</div>
+          <div style="display:flex;gap:10px;margin-bottom:20px;" id="impLights">
+            ${[0,1,2,3].map(() => `<div style="width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:var(--panel);"></div>`).join('')}
+          </div>
+          <button id="impPad" class="btn-primary" style="width:100%;max-width:320px;height:140px;font-size:18px;" type="button">TIPPEN BEI GRÜN</button>`;
+        const lights = [...arena.querySelectorAll('#impLights div')], pad = $('impPad'), msg = $('impMsg');
+        let phase = 'wait', t0 = 0, isBluff = false;
+        const next = () => {
+          phase = 'arm'; isBluff = Math.random() < Math.min(0.3, 0.12 + st.lvl * 0.03);
+          lights.forEach(l => l.style.background = 'var(--panel)');
+          msg.textContent = 'WARTEN...'; pad.style.background = 'var(--panel2)'; pad.style.color = 'var(--fg)';
+          lights.forEach((l, i) => Session.setTimeout(() => { l.style.background = 'var(--crimson)'; AudioEng.tone(240 + i * 40, 0.08, 0.2); }, 250 + i * 280));
+          Session.setTimeout(() => {
+            if (isBluff) {
+              phase = 'bluff'; lights.forEach(l => l.style.background = 'var(--amber)');
+              msg.textContent = 'BLUFF! NICHT TIPPEN!';
+              Session.setTimeout(() => { if (phase === 'bluff') { st.addHit(120); next(); } }, 650);
+            } else {
+              phase = 'go'; t0 = performance.now();
+              lights.forEach(l => l.style.background = 'var(--accent)');
+              pad.style.background = 'var(--accent)'; pad.style.color = '#061014';
+              msg.textContent = 'JETZT!'; AudioEng.tone(660, 0.14, 0.35);
+              Session.setTimeout(() => { if (phase === 'go') { phase = 'wait'; st.addMiss('ZU LANGSAM'); next(); } }, Math.max(290, 900 - st.lvl * 65));
+            }
+          }, 1400 + Math.random() * 1400);
+        };
+        pad.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (phase === 'go') { const rt = Math.round(performance.now() - t0); phase = 'wait'; st.addHit(120, rt); msg.textContent = rt + ' ms'; Session.setTimeout(next, 350); }
+          else if (phase === 'bluff' || phase === 'arm') { phase = 'wait'; st.addMiss('FRÜHSTART!'); Session.setTimeout(next, 450); }
+        }, { passive: false });
+        next();
+      },
+
+      // 2. MATRIX-SCAN
+      matrix(arena, st) {
+        let size = 3, activeIdx = -1, decoyIdx = -1, isGold = false, t0 = 0;
+        const build = () => {
+          size = st.lvl >= 5 ? 5 : st.lvl >= 3 ? 4 : 3;
+          arena.innerHTML = `<div class="batak-grid" style="grid-template-columns:repeat(${size},1fr);" id="mxGrid"></div>`;
+          const g = $('mxGrid');
+          for (let i = 0; i < size * size; i++) {
+            const b = document.createElement('button'); b.className = 'batak-pad'; b.type = 'button';
+            b.addEventListener('pointerdown', e => {
+              e.preventDefault();
+              if (i === activeIdx) { st.addHit(isGold ? 180 : 100, Math.round(performance.now() - t0)); spawn(); }
+              else if (i === decoyIdx) { st.addMiss('STÖR-PAD!'); spawn(); }
+              else st.addMiss('DANEBEN');
+            }, { passive: false });
+            g.appendChild(b);
+          }
+          spawn();
+        };
+        const spawn = () => {
+          const targetSize = st.lvl >= 5 ? 5 : st.lvl >= 3 ? 4 : 3;
+          if (targetSize !== size) { build(); return; }
+          const pads = [...arena.querySelectorAll('.batak-pad')];
+          pads.forEach(p => { p.className = 'batak-pad'; p.textContent = ''; });
+          activeIdx = Math.floor(Math.random() * pads.length);
+          isGold = Math.random() < 0.18;
+          pads[activeIdx].classList.add(isGold ? 'gold' : 'lit');
+          pads[activeIdx].textContent = isGold ? '★' : '●';
+          decoyIdx = st.lvl >= 2 && Math.random() < 0.45 ? (activeIdx + 1 + Math.floor(Math.random() * (pads.length - 1))) % pads.length : -1;
+          if (decoyIdx >= 0) { pads[decoyIdx].classList.add('decoy'); pads[decoyIdx].textContent = '✕'; }
+          t0 = performance.now();
+        };
+        build();
+      },
+
+      // 3. IMPULS-FILTER
+      filter(arena, st) {
+        arena.innerHTML = `<div class="mono" style="font-size:11px;color:var(--accent);margin-bottom:10px;">GRÜN = TIPPEN · ROT = STOPP · GOLD = 2× TIPPEN</div>
+          <button id="flTarget" style="width:180px;height:180px;border-radius:28px;border:2px solid var(--border);background:var(--panel);font-family:var(--mono);font-size:32px;font-weight:800;" type="button">●</button>`;
+        const btn = $('flTarget');
+        let kind = 'go', taps = 0, t0 = 0, tok = 0;
+        const next = () => {
+          tok++; const myTok = tok; taps = 0;
+          const r = Math.random();
+          kind = r < 0.28 ? 'nogo' : (st.lvl >= 2 && r < 0.46 ? 'dbl' : 'go');
+          btn.style.background = kind === 'go' ? 'var(--accent)' : kind === 'dbl' ? 'var(--amber)' : 'var(--crimson)';
+          btn.style.color = kind === 'nogo' ? '#fff' : '#061014';
+          btn.textContent = kind === 'go' ? 'GO' : kind === 'dbl' ? '2×' : '⊘';
+          t0 = performance.now();
+          Session.setTimeout(() => {
+            if (tok !== myTok) return;
+            if (kind === 'nogo') { st.addHit(110); next(); }
+            else { st.addMiss('ZEIT ABGELAUFEN'); next(); }
+          }, Math.max(480, 1250 - st.lvl * 75));
+        };
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (kind === 'nogo') { tok++; st.addMiss('NO-GO GETIPPT'); next(); return; }
+          taps++;
+          if (kind === 'go' || (kind === 'dbl' && taps >= 2)) {
+            tok++; st.addHit(kind === 'dbl' ? 150 : 100, Math.round(performance.now() - t0)); next();
+          }
+        }, { passive: false });
+        next();
+      },
+
+      // 4. VEKTOR-FLANKER
+      flanker(arena, st) {
+        arena.innerHTML = `<div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:8px;">MITTLERER PFEIL (TIPPEN ODER WISCHEN)</div>
+          <div id="fkDisp" style="font-size:34px;font-weight:800;letter-spacing:8px;padding:24px;border-radius:14px;border:1px solid var(--border);background:var(--panel);margin-bottom:16px;min-width:260px;text-align:center;"></div>
+          <div style="display:grid;grid-template-columns:repeat(3,64px);gap:8px;">
+            <div></div><button class="btn-sec" data-d="up" style="height:56px;font-size:20px;" type="button">↑</button><div></div>
+            <button class="btn-sec" data-d="left" style="height:56px;font-size:20px;" type="button">←</button>
+            <button class="btn-sec" data-d="down" style="height:56px;font-size:20px;" type="button">↓</button>
+            <button class="btn-sec" data-d="right" style="height:56px;font-size:20px;" type="button">→</button>
+          </div>`;
+        const syms = { left: '←', right: '→', up: '↑', down: '↓' };
+        let ans = 'left', t0 = 0, sx = 0, sy = 0;
+        const next = () => {
+          const dirs = st.lvl >= 2 ? ['left', 'right', 'up', 'down'] : ['left', 'right'];
+          ans = dirs[Math.floor(Math.random() * dirs.length)];
+          const flank = Math.random() < 0.55 ? dirs[Math.floor(Math.random() * dirs.length)] : ans;
+          const f = syms[flank], c = syms[ans];
+          $('fkDisp').innerHTML = `${f}${f}<span style="color:var(--accent)">${c}</span>${f}${f}`;
+          t0 = performance.now();
+        };
+        const check = d => {
+          if (d === ans) { st.addHit(110, Math.round(performance.now() - t0)); next(); }
+          else { st.addMiss('FALSCHE RICHTUNG'); next(); }
+        };
+        arena.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); check(b.dataset.d); }, { passive: false }));
+        const onDown = e => { sx = e.clientX; sy = e.clientY; };
+        const onUp = e => {
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (Math.hypot(dx, dy) > 36) check(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+        };
+        arena.addEventListener('pointerdown', onDown); arena.addEventListener('pointerup', onUp);
+        Session.onCleanup(() => { arena.removeEventListener('pointerdown', onDown); arena.removeEventListener('pointerup', onUp); });
+        next();
+      },
+
+      // 5. PRÄZISIONS-STOPP
+      stopp(arena, st) {
+        arena.innerHTML = `<div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:14px;">STOPPE IM ZIELKORRIDOR</div>
+          <div style="width:100%;max-width:340px;height:52px;border-radius:12px;border:1px solid var(--border);background:var(--panel);position:relative;overflow:hidden;margin-bottom:20px;">
+            <div id="stZone" style="position:absolute;top:0;bottom:0;background:var(--accent-dim);border-left:2px solid var(--accent);border-right:2px solid var(--accent);"></div>
+            <div id="stBlind" style="position:absolute;top:0;bottom:0;background:var(--panel2);display:none;align-items:center;justify-content:center;font-size:9px;color:var(--muted);" class="mono">BLIND</div>
+            <div id="stBar" style="position:absolute;top:4px;bottom:4px;width:8px;border-radius:4px;background:var(--accent);"></div>
+          </div>
+          <button id="stBtn" class="btn-primary" style="width:100%;max-width:320px;height:120px;font-size:18px;" type="button">STOPP!</button>`;
+        let pos = 0, dir = 1, target = 0.65, tol = 0.12;
+        const setup = () => {
+          target = 0.35 + Math.random() * 0.45; tol = Math.max(0.055, 0.12 - st.lvl * 0.008);
+          $('stZone').style.left = ((target - tol) * 100) + '%';
+          $('stZone').style.width = (tol * 200) + '%';
+          const blind = st.lvl >= 3;
+          $('stBlind').style.display = blind ? 'flex' : 'none';
+          if (blind) { $('stBlind').style.left = ((target - tol - 0.16) * 100) + '%'; $('stBlind').style.width = '16%'; }
+        };
+        setup();
+        let last = performance.now();
+        const loop = now => {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          pos += dir * (0.72 + st.lvl * 0.14) * dt;
+          if (pos >= 1) { pos = 1; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
+          $('stBar').style.left = `calc(${pos * 100}% - 4px)`;
+          Session.raf(loop);
+        };
+        Session.raf(loop);
+        $('stBtn').addEventListener('pointerdown', e => {
+          e.preventDefault();
+          const err = Math.abs(pos - target);
+          if (err <= tol) { st.addHit(err < tol * 0.4 ? 160 : 100); setup(); }
+          else { st.addMiss('DANEBEN'); setup(); }
+        }, { passive: false });
+      },
+
+      // 6. RADAR-ABFANG
+      radar(arena, st) {
+        arena.innerHTML = `<canvas id="rdCv" style="width:100%;max-width:360px;aspect-ratio:1;touch-action:none;"></canvas>`;
+        const cv = $('rdCv'), ctx = cv.getContext('2d'), S = 320; cv.width = S; cv.height = S;
+        const cx = S / 2, cy = S / 2, R = 144;
+        let blips = [], angle = 0, acc = 0;
+        const spawn = () => {
+          const a = Math.random() * Math.PI * 2, isCiv = st.lvl >= 2 && Math.random() < 0.24;
+          blips.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: -Math.cos(a), vy: -Math.sin(a), isCiv, born: performance.now() });
+        };
+        spawn();
+        cv.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          const r = cv.getBoundingClientRect();
+          const px = (e.clientX - r.left) * (S / r.width), py = (e.clientY - r.top) * (S / r.height);
+          const idx = blips.findIndex(b => Math.hypot(b.x - px, b.y - py) <= 28);
+          if (idx >= 0) {
+            const b = blips.splice(idx, 1)[0];
+            if (b.isCiv) st.addMiss('ZIVIL-SIGNAL!');
+            else st.addHit(120, Math.round(performance.now() - b.born));
+          }
+        }, { passive: false });
+        let last = performance.now();
+        const loop = now => {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          angle += dt * 2.2; acc += dt;
+          if (acc >= Math.max(0.55, 1.4 - st.lvl * 0.1)) { acc = 0; spawn(); }
+          ctx.clearRect(0, 0, S, S);
+          ctx.strokeStyle = 'rgba(46,230,197,0.22)'; ctx.lineWidth = 1.5;
+          [R, R * 0.66, R * 0.33].forEach(rad => { ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke(); });
+          ctx.strokeStyle = 'rgba(46,230,197,0.6)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(angle) * R, cy + Math.sin(angle) * R); ctx.stroke();
+          const spd = 28 + st.lvl * 7;
+          for (let i = blips.length - 1; i >= 0; i--) {
+            const b = blips[i]; b.x += b.vx * spd * dt; b.y += b.vy * spd * dt;
+            if (Math.hypot(b.x - cx, b.y - cy) < 18) {
+              blips.splice(i, 1);
+              if (!b.isCiv) st.addMiss('DURCHBRUCH!');
+              continue;
+            }
+            ctx.fillStyle = b.isCiv ? '#38bdf8' : '#ff4f6d';
+            ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, Math.PI * 2); ctx.fill();
+          }
+          Session.raf(loop);
+        };
+        Session.raf(loop);
+      },
+
+      // 7. KETTENSCHLAG
+      kette(arena, st) {
+        let seq = [], idx = 0, t0 = 0;
+        const build = () => {
+          const alt = st.lvl >= 3, len = Math.min(8, 5 + Math.floor(st.lvl / 2));
+          seq = alt ? ['1','A','2','B','3','C','4','D'].slice(0, len) : Array.from({ length: len }, (_, i) => String(i + 1));
+          idx = 0; t0 = performance.now();
+          const cells = [...seq, ...(st.lvl >= 2 ? ['✕'] : [])].sort(() => Math.random() - 0.5);
+          arena.innerHTML = `<div class="mono" style="font-size:12px;color:var(--accent);margin-bottom:10px;">ZIEL: <span id="ktNext">${seq[0]}</span></div>
+            <div class="batak-grid" style="grid-template-columns:repeat(3,1fr);" id="ktGrid"></div>`;
+          const g = $('ktGrid');
+          cells.forEach(val => {
+            const b = document.createElement('button'); b.className = 'batak-pad'; b.type = 'button'; b.textContent = val;
+            if (val === '✕') b.classList.add('decoy');
+            b.addEventListener('pointerdown', e => {
+              e.preventDefault();
+              if (val === seq[idx]) {
+                b.style.opacity = '0.25'; b.disabled = true; idx++;
+                if (idx >= seq.length) { st.addHit(150, Math.round(performance.now() - t0)); build(); }
+                else { AudioEng.playNote(idx); $('ktNext').textContent = seq[idx]; }
+              } else st.addMiss('FALSCHE FOLGE');
+            }, { passive: false });
+            g.appendChild(b);
+          });
+        };
+        build();
+      },
+
+      // 8. DUAL-LOCK
+      dual(arena, st) {
+        arena.innerHTML = `<div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:8px;">LINKS HALTEN (DRUCK) · RECHTS SIGNALE TIPPEN</div>
+          <div style="display:flex;gap:12px;width:100%;max-width:420px;align-items:stretch;">
+            <div style="width:92px;display:flex;flex-direction:column;gap:8px;align-items:center;">
+              <div style="width:36px;height:180px;border-radius:10px;border:1px solid var(--border);background:var(--panel);position:relative;overflow:hidden;">
+                <div style="position:absolute;left:0;right:0;top:30%;height:40%;background:var(--accent-dim);border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);"></div>
+                <div id="dlNeedle" style="position:absolute;left:2px;right:2px;height:8px;border-radius:4px;background:var(--accent);top:50%;"></div>
+              </div>
+              <button id="dlHold" class="btn-sec" style="width:100%;height:64px;" type="button">HALTEN</button>
+            </div>
+            <div class="batak-grid" style="grid-template-columns:1fr 1fr;flex:1;" id="dlGrid"></div>
+          </div>`;
+        let press = 0.5, holding = false, active = 0, t0 = performance.now(), holdPtr = null;
+        const g = $('dlGrid'), pads = [];
+        for (let i = 0; i < 4; i++) {
+          const b = document.createElement('button'); b.className = 'batak-pad'; b.type = 'button';
+          b.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            if (i === active) { st.addHit(120, Math.round(performance.now() - t0)); pick(); }
+            else st.addMiss('FALSCHES PAD');
+          }, { passive: false });
+          g.appendChild(b); pads.push(b);
+        }
+        const pick = () => {
+          pads.forEach(p => p.classList.remove('lit'));
+          active = Math.floor(Math.random() * 4); pads[active].classList.add('lit'); t0 = performance.now();
+        };
+        pick();
+        const hb = $('dlHold');
+        const setHold = v => { holding = v; hb.classList.toggle('active', v); };
+        hb.addEventListener('pointerdown', e => { e.preventDefault(); holdPtr = e.pointerId; setHold(true); }, { passive: false });
+        const onUp = e => { if (e.pointerId === holdPtr) { holdPtr = null; setHold(false); } };
+        const onKd = e => { if (e.code === 'Space') setHold(true); };
+        const onKu = e => { if (e.code === 'Space') setHold(false); };
+        window.addEventListener('pointerup', onUp); window.addEventListener('keydown', onKd); window.addEventListener('keyup', onKu);
+        Session.onCleanup(() => { window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKd); window.removeEventListener('keyup', onKu); });
+
+        let last = performance.now(), outTime = 0;
+        const loop = now => {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          press = Math.max(0.04, Math.min(0.96, press + (holding ? -0.42 : 0.36) * dt));
+          $('dlNeedle').style.top = (press * 100) + '%';
+          if (press < 0.28 || press > 0.72) {
+            outTime += dt;
+            if (outTime > 1.1) { outTime = 0; press = 0.5; st.addMiss('DRUCK VERLOREN'); }
+          } else outTime = Math.max(0, outTime - dt);
+          Session.raf(loop);
+        };
+        Session.raf(loop);
+      },
+
+      // 9. SPANNUNGS-ABRISS
+      abriss(arena, st) {
+        arena.innerHTML = `<div class="mono" id="abMsg" style="font-size:12px;color:var(--accent);margin-bottom:14px;text-align:center;">BEIDE DAUMEN AUFLEGEN</div>
+          <div style="display:flex;gap:14px;width:100%;max-width:420px;">
+            <div id="abL" class="clamp-pad"><span>LINKS</span><span class="mono" style="font-size:10px;color:var(--muted);">HALTEN</span></div>
+            <div id="abR" class="clamp-pad"><span>RECHTS</span><span class="mono" style="font-size:10px;color:var(--muted);">HALTEN</span></div>
+          </div>`;
+        const els = [$('abL'), $('abR')], msg = $('abMsg');
+        let held = [false, false], ptrs = [null, null], sx = [0, 0], cmd = null, t0 = 0;
+
+        const schedule = () => {
+          if (!held[0] || !held[1] || cmd) return;
+          AudioEng.startHum();
+          msg.textContent = 'SPANNUNG AKTIV...';
+          Session.setTimeout(() => {
+            if (!held[0] || !held[1]) return;
+            const side = Math.random() < 0.5 ? 0 : 1, r = Math.random();
+            const type = st.lvl >= 4 && r < 0.24 ? 'phantom' : (st.lvl >= 3 && r < 0.5 ? 'bypass' : 'surge');
+            cmd = { side, type }; t0 = performance.now();
+            els[side].classList.add(type);
+            msg.textContent = type === 'surge' ? 'ÜBERSPANNUNG → LOSLASSEN!' : type === 'bypass' ? 'BYPASS → SEITWÄRTS ZIEHEN!' : 'PHANTOM → RUHIG HALTEN!';
+            AudioEng.tone(type === 'surge' ? 520 : type === 'bypass' ? 680 : 320, 0.14, 0.3);
+            Session.setTimeout(() => {
+              if (!cmd) return;
+              const c = cmd; cmd = null; els[c.side].classList.remove(c.type);
+              if (c.type === 'phantom') { st.addHit(140); msg.textContent = 'RUHIG GEBLIEBEN!'; schedule(); }
+              else { st.addMiss('ZU LANGSAM!'); schedule(); }
+            }, Math.max(380, 820 - st.lvl * 45));
+          }, 700 + Math.random() * 1100);
+        };
+
+        const bindClamp = idx => {
+          const el = els[idx];
+          el.addEventListener('pointerdown', e => {
+            e.preventDefault(); held[idx] = true; ptrs[idx] = e.pointerId; sx[idx] = e.clientX;
+            el.classList.add('held');
+            if (held[0] && held[1]) schedule();
+          }, { passive: false });
+          el.addEventListener('pointermove', e => {
+            if (ptrs[idx] !== e.pointerId || !cmd || cmd.type !== 'bypass' || cmd.side !== idx) return;
+            if (Math.abs(e.clientX - sx[idx]) > 28) {
+              const rt = Math.round(performance.now() - t0);
+              els[idx].classList.remove('bypass'); cmd = null;
+              st.addHit(150, rt); msg.textContent = `BYPASS ${rt}ms`; schedule();
+            }
+          });
+        };
+        bindClamp(0); bindClamp(1);
+        const onUp = e => {
+          const idx = ptrs.indexOf(e.pointerId);
+          if (idx < 0) return;
+          held[idx] = false; ptrs[idx] = null; els[idx].classList.remove('held');
+          AudioEng.stopHum();
+          if (cmd) {
+            const c = cmd; cmd = null; els[c.side].classList.remove(c.type);
+            if (c.type === 'surge' && c.side === idx) {
+              const rt = Math.round(performance.now() - t0);
+              st.addHit(140, rt); msg.textContent = `ABRISS ${rt}ms · WIEDER AUFLEGEN`;
+            } else st.addMiss('FALSCHER ABRISS!');
+          }
+        };
+        window.addEventListener('pointerup', onUp);
+        Session.onCleanup(() => window.removeEventListener('pointerup', onUp));
+      },
+
+      // 10. PRISMA-ECHO
+      prisma(arena, st) {
+        arena.innerHTML = `<div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:8px;">TIPPE DAS AUSLASS-TOR BEI ANKUNFT</div>
+          <canvas id="prCv" style="width:100%;max-width:340px;aspect-ratio:1;touch-action:none;"></canvas>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:340px;margin-top:10px;">
+            ${['T1','T2','T3','T4'].map((t, i) => `<button class="btn-sec" data-g="${i}" style="height:48px;" type="button">${t}</button>`).join('')}
+          </div>`;
+        const cv = $('prCv'), ctx = cv.getContext('2d'), S = 300; cv.width = S; cv.height = S;
+        const gatePos = [{ x: 150, y: 18 }, { x: 282, y: 150 }, { x: 150, y: 282 }, { x: 18, y: 150 }];
+        let pulse = null, targetGate = 0;
+
+        const launch = () => {
+          targetGate = Math.floor(Math.random() * 4);
+          const startGate = (targetGate + 2) % 4;
+          pulse = { p0: gatePos[startGate], p1: { x: 70 + Math.random() * 160, y: 70 + Math.random() * 160 }, p2: gatePos[targetGate], t: 0, bounced: false, dur: Math.max(1.2, 2.2 - st.lvl * 0.12) };
+        };
+        launch();
+
+        arena.querySelectorAll('[data-g]').forEach(b => b.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          const g = Number(b.dataset.g);
+          if (!pulse) return;
+          if (g === targetGate && pulse.t >= 0.72) { st.addHit(150); launch(); }
+          else { st.addMiss(g !== targetGate ? 'FALSCHES TOR' : 'ZU FRÜH'); launch(); }
+        }, { passive: false }));
+
+        let last = performance.now();
+        const loop = now => {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          ctx.clearRect(0, 0, S, S);
+          ctx.strokeStyle = 'rgba(46,230,197,0.25)'; ctx.lineWidth = 2; ctx.strokeRect(18, 18, S - 36, S - 36);
+          ctx.fillStyle = 'rgba(16,21,32,0.92)'; ctx.beginPath(); ctx.arc(150, 150, 82, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(132,148,176,0.35)'; ctx.stroke();
+          gatePos.forEach((gp, i) => {
+            ctx.fillStyle = '#2ee6c5'; ctx.font = '800 11px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('T' + (i + 1), gp.x, gp.y + 4);
+          });
+          if (pulse) {
+            pulse.t += dt / pulse.dur;
+            if (pulse.t >= 0.5 && !pulse.bounced) { pulse.bounced = true; AudioEng.playEcho((pulse.p1.x - 150) / 150); }
+            if (pulse.t >= 1.12) { st.addMiss('DURCHBRUCH'); launch(); }
+            else {
+              const seg = pulse.t < 0.5 ? pulse.t * 2 : (pulse.t - 0.5) * 2;
+              const a = pulse.t < 0.5 ? pulse.p0 : pulse.p1, b = pulse.t < 0.5 ? pulse.p1 : pulse.p2;
+              const x = a.x + (b.x - a.x) * Math.min(1, seg), y = a.y + (b.y - a.y) * Math.min(1, seg);
+              const inBlind = Math.hypot(x - 150, y - 150) < 78;
+              if (!inBlind || st.lvl === 1) {
+                ctx.fillStyle = inBlind ? 'rgba(46,230,197,0.3)' : '#f5a623';
+                ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          }
+          Session.raf(loop);
+        };
+        Session.raf(loop);
+      },
+
+      // 11. PHANTOM-SCHWARM (MOT)
+      schwarm(arena, st) {
+        arena.innerHTML = `<div class="mono" id="swMsg" style="font-size:11px;color:var(--accent);margin-bottom:8px;">MERKE DIR DIE CYAN-KERNE!</div>
+          <canvas id="swCv" style="width:100%;max-width:360px;aspect-ratio:1;border-radius:14px;border:1px solid var(--border);background:var(--panel);touch-action:none;"></canvas>`;
+        const cv = $('swCv'), ctx = cv.getContext('2d'), S = 320; cv.width = S; cv.height = S;
+        const count = Math.min(10, 6 + Math.floor(st.lvl / 2)), targets = Math.min(4, 2 + Math.floor(st.lvl / 3));
+        const orbs = Array.from({ length: count }, (_, i) => ({
+          x: 40 + Math.random() * 240, y: 40 + Math.random() * 240,
+          vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140,
+          isTarget: i < targets, ping: 0, pingBorn: 0
+        }));
+        let phase = 'lock', pingAcc = 0;
+        Session.setTimeout(() => { phase = 'move'; $('swMsg').textContent = 'TIPPE NUR DEINE KERNE BEI PING!'; }, 1350);
+
+        cv.addEventListener('pointerdown', e => {
+          e.preventDefault(); if (phase !== 'move') return;
+          const r = cv.getBoundingClientRect();
+          const px = (e.clientX - r.left) * (S / r.width), py = (e.clientY - r.top) * (S / r.height);
+          const hit = orbs.find(o => o.ping > 0 && Math.hypot(o.x - px, o.y - py) < 32);
+          if (hit) {
+            hit.ping = 0;
+            if (hit.isTarget) st.addHit(150, Math.round(performance.now() - hit.pingBorn));
+            else st.addMiss('KÖDER GETIPPT!');
+          }
+        }, { passive: false });
+
+        let last = performance.now();
+        const loop = now => {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          ctx.clearRect(0, 0, S, S);
+          const spdMul = 1 + st.lvl * 0.1;
+          if (phase === 'move') {
+            pingAcc += dt;
+            if (pingAcc > 1.35) {
+              pingAcc = 0;
+              const cand = orbs[Math.floor(Math.random() * orbs.length)];
+              cand.ping = 1.0; cand.pingBorn = performance.now();
+            }
+          }
+          for (const o of orbs) {
+            if (phase === 'move') {
+              o.x += o.vx * spdMul * dt; o.y += o.vy * spdMul * dt;
+              if (o.x < 20 || o.x > S - 20) o.vx *= -1;
+              if (o.y < 20 || o.y > S - 20) o.vy *= -1;
+              if (o.ping > 0) {
+                o.ping -= dt * 1.1;
+                if (o.ping <= 0 && o.isTarget) st.addMiss('KERN VERPASST!');
+              }
+            }
+            if (o.ping > 0) {
+              ctx.strokeStyle = '#f5a623'; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(o.x, o.y, 22, 0, Math.PI * 2 * o.ping); ctx.stroke();
+            }
+            ctx.fillStyle = (phase === 'lock' && o.isTarget) ? '#2ee6c5' : '#5a677d';
+            ctx.beginPath(); ctx.arc(o.x, o.y, 14, 0, Math.PI * 2); ctx.fill();
+          }
+          Session.raf(loop);
+        };
+        Session.raf(loop);
+      },
+
+      // SCIENCE MODUL 02: NOT-STOPP // SSRT-PRO
+      ssrt(arena, st) {
+        const cfg = st.opts.sciCfg || { mode: 'diag', ways: 2, cue: 'bimodal' };
+        const total = cfg.mode === 'pro' ? 72 : cfg.mode === 'endless' ? 999 : 40;
+        const dirs = cfg.ways === 4 ? ['left', 'right', 'up', 'down'] : ['left', 'right'];
+        const syms = { left: '←', right: '→', up: '↑', down: '↓' };
+        arena.innerHTML = `<div class="mono" id="ssInfo" style="font-size:11px;color:var(--muted);margin-bottom:10px;">TRIAL 1/${total === 999 ? '∞' : total} · SSD 200ms</div>
+          <div id="ssBox" style="width:140px;height:140px;border-radius:20px;border:2px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;margin-bottom:16px;">+</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%;max-width:300px;">
+            ${dirs.map(d => `<button class="btn-sec" data-d="${d}" style="height:64px;font-size:24px;" type="button">${syms[d]}</button>`).join('')}
+          </div>`;
+        let trial = 0, ssd = 200, ssdHist = [200], goRts = [], stopOk = 0, stopTot = 0;
+        let cur = null, t0 = 0, tok = 0;
+
+        const finishSSRT = () => {
+          goRts.sort((a, b) => a - b);
+          const pResp = stopTot ? (stopTot - stopOk) / stopTot : 0.5;
+          const nth = goRts.length ? goRts[Math.min(goRts.length - 1, Math.floor(pResp * goRts.length))] : 400;
+          const meanSsd = Math.round(ssdHist.reduce((a, b) => a + b, 0) / ssdHist.length);
+          const ssrtVal = Math.max(110, Math.round(nth - meanSsd));
+          const hist = SafeStore.get('ssrt_hist', []); hist.push(ssrtVal); SafeStore.set('ssrt_hist', hist.slice(-8));
+          SafeStore.set('ssrt_best', Math.min(ssrtVal, SafeStore.get('ssrt_best', 999)));
+          SafeStore.set('ssrt_runs', SafeStore.get('ssrt_runs', 0) + 1);
+          const pts = ssdHist.map((v, i) => `${(i / Math.max(1, ssdHist.length - 1)) * 280},${60 - Math.min(54, v * 0.12)}`).join(' ');
+          Modal.show({
+            kicker: 'SCIENCE // SSRT-PRO LABORBERICHT',
+            title: `INTEGRATIONS-SSRT: ${ssrtVal} ms`,
+            html: `
+              <div class="stat-row">
+                <div class="stat-box"><span class="stat-k">Ø GO-RT</span><span class="stat-v">${goRts.length ? Math.round(goRts.reduce((a,b)=>a+b,0)/goRts.length) : '--'}ms</span></div>
+                <div class="stat-box"><span class="stat-k">STOPP-QUOTE</span><span class="stat-v">${stopTot ? Math.round(stopOk / stopTot * 100) : 0}%</span></div>
+                <div class="stat-box"><span class="stat-k">MEAN SSD</span><span class="stat-v">${meanSsd}ms</span></div>
+              </div>
+              <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;">
+                <div class="mono" style="font-size:9px;color:var(--muted);margin-bottom:4px;">ADAPTIVE 1-UP/1-DOWN SSD STAIRCASE</div>
+                <svg viewBox="0 0 280 64" width="100%" height="64"><polyline fill="none" stroke="var(--violet)" stroke-width="2" points="${pts}"/></svg>
+              </div>`,
+            replay: () => Engine.launch('ssrt', st.opts)
+          });
+        };
+
+        const next = () => {
+          if (trial >= total) { finishSSRT(); return; }
+          trial++; tok++; const myTok = tok; cur = null;
+          const box = $('ssBox'); box.textContent = '+'; box.style.borderColor = 'var(--border)'; box.style.color = 'var(--fg)';
+          $('ssInfo').textContent = `TRIAL ${trial}/${total === 999 ? '∞' : total} · SSD ${ssd}ms`;
+          Session.setTimeout(() => {
+            if (tok !== myTok) return;
+            const dir = dirs[Math.floor(Math.random() * dirs.length)];
+            const isStop = Math.random() < 0.25;
+            cur = { dir, isStop }; t0 = performance.now();
+            box.textContent = syms[dir]; box.style.borderColor = 'var(--accent)';
+            if (isStop) {
+              stopTot++;
+              Session.setTimeout(() => {
+                if (tok !== myTok || !cur) return;
+                if (cfg.cue !== 'audio') { box.style.borderColor = 'var(--crimson)'; box.style.color = 'var(--crimson)'; box.textContent = 'STOPP'; }
+                if (cfg.cue !== 'visual') AudioEng.playBrake();
+              }, ssd);
+            }
+            Session.setTimeout(() => {
+              if (tok !== myTok || !cur) return;
+              if (cur.isStop) { stopOk++; ssd = Math.min(450, ssd + 25); ssdHist.push(ssd); st.addHit(130); }
+              else st.addMiss('⚠ TEMPO HALTEN');
+              cur = null; next();
+            }, 950);
+          }, 450 + Math.random() * 400);
+        };
+
+        arena.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => {
+          e.preventDefault(); if (!cur) return;
+          const d = b.dataset.d, rt = Math.round(performance.now() - t0);
+          const c = cur; cur = null; tok++;
+          if (c.isStop) { ssd = Math.max(50, ssd - 25); ssdHist.push(ssd); st.addMiss('STOPP ÜBERFAHREN'); }
+          else if (d === c.dir) { goRts.push(rt); st.addHit(100, rt); }
+          else st.addMiss('FALSCHE RICHTUNG');
+          next();
+        }, { passive: false }));
+        next();
+      },
+
+      // SCIENCE MODUL 03: ANTI-SAKKADE // BLIND-FOKUS
+      sakkade(arena, st) {
+        const cfg = st.opts.sciCfg || { mode: 'diag', sec: 4, mix: 'mixed', ufov: true };
+        const total = cfg.mode === 'pro' ? 60 : cfg.mode === 'endless' ? 999 : 32;
+        const n = cfg.sec;
+        arena.innerHTML = `<div class="mono" id="skCue" style="font-size:12px;font-weight:800;margin-bottom:10px;color:var(--accent);">FIXIERE DIE MITTE</div>
+          <div style="position:relative;width:300px;height:300px;" id="skRing">
+            <div id="skCenter" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;">+</div>
+          </div>`;
+        const ring = $('skRing'), btns = [];
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+          const b = document.createElement('button'); b.className = 'batak-pad'; b.type = 'button';
+          b.style.cssText = `position:absolute;width:54px;height:54px;border-radius:50%;left:${150 + Math.cos(a) * 112 - 27}px;top:${150 + Math.sin(a) * 112 - 27}px;`;
+          ring.appendChild(b); btns.push(b);
+        }
+        let trial = 0, proRts = [], antiRts = [], antiOk = 0, antiTot = 0, cur = null, t0 = 0;
+
+        const finishSak = () => {
+          const avgP = proRts.length ? Math.round(proRts.reduce((a,b)=>a+b,0)/proRts.length) : 320;
+          const avgA = antiRts.length ? Math.round(antiRts.reduce((a,b)=>a+b,0)/antiRts.length) : 410;
+          const cost = Math.max(0, avgA - avgP);
+          const inh = antiTot ? Math.round(antiOk / antiTot * 100) : 100;
+          SafeStore.set('sak_best', Math.min(cost, SafeStore.get('sak_best', 999)));
+          SafeStore.set('sak_inh', inh);
+          Modal.show({
+            kicker: 'SCIENCE // ANTI-SAKKADE LABORBERICHT',
+            title: `ANTI-KOSTEN: +${cost} ms`,
+            html: `<div class="stat-row">
+              <div class="stat-box"><span class="stat-k">REFLEX-HEMMUNG</span><span class="stat-v" style="color:var(--accent)">${inh}%</span></div>
+              <div class="stat-box"><span class="stat-k">Ø PRO</span><span class="stat-v">${avgP}ms</span></div>
+              <div class="stat-box"><span class="stat-k">Ø ANTI</span><span class="stat-v">${avgA}ms</span></div>
+            </div>`,
+            replay: () => Engine.launch('sakkade', st.opts)
+          });
+        };
+
+        const next = () => {
+          if (trial >= total) { finishSak(); return; }
+          trial++; cur = null;
+          btns.forEach(b => { b.className = 'batak-pad'; b.textContent = ''; });
+          const isAnti = cfg.mix === 'pure' || Math.random() < 0.6;
+          $('skCue').textContent = isAnti ? 'ANTI → GEGENÜBER TIPPEN!' : 'PRO → BLITZ TIPPEN!';
+          $('skCue').style.color = isAnti ? 'var(--amber)' : 'var(--accent)';
+          $('skCenter').textContent = cfg.ufov ? ['▲','●','■'][Math.floor(Math.random() * 3)] : '+';
+          Session.setTimeout(() => {
+            const flash = Math.floor(Math.random() * n);
+            const target = isAnti ? (flash + n / 2) % n : flash;
+            btns[flash].classList.add(isAnti ? 'gold' : 'lit');
+            if (isAnti) antiTot++;
+            cur = { target, isAnti }; t0 = performance.now();
+          }, 500 + Math.random() * 450);
+        };
+        btns.forEach((b, i) => b.addEventListener('pointerdown', e => {
+          e.preventDefault(); if (!cur) return;
+          const rt = Math.round(performance.now() - t0);
+          if (i === cur.target) {
+            if (cur.isAnti) { antiOk++; antiRts.push(rt); } else proRts.push(rt);
+            st.addHit(120, rt);
+          } else st.addMiss('REFLEX-FALLE');
+          next();
+        }, { passive: false }));
+        next();
+      },
+
+      // SCIENCE MODUL 04: QUADRANT-SHIFT // TASK-SWITCH
+      quadrant(arena, st) {
+        const cfg = st.opts.sciCfg || { mode: 'diag', pat: 'cw', rule: 'hl' };
+        const total = cfg.mode === 'pro' ? 64 : cfg.mode === 'endless' ? 999 : 40;
+        const ruleTxt = cfg.rule === 'hl' ? '<5 LINKS · >5 RECHTS' : 'UNG LINKS · GER RECHTS';
+        arena.innerHTML = `<div class="mono" style="font-size:10px;color:var(--muted);margin-bottom:6px;text-align:center;">
+            OBEN (FORM): ◆ LINKS · ● RECHTS &nbsp;|&nbsp; UNTEN (ZAHL): ${ruleTxt}
+          </div>
+          <div class="quad-grid">
+            <div class="quad-cell zone-a" data-q="0"></div><div class="quad-cell zone-a" data-q="1"></div>
+            <div class="quad-cell zone-b" data-q="3"></div><div class="quad-cell zone-b" data-q="2"></div>
+          </div>
+          <div class="seg-grid g2" style="width:100%;max-width:340px;margin-top:12px;">
+            <button class="btn-sec" data-side="L" style="height:60px;font-size:16px;" type="button">← LINKS</button>
+            <button class="btn-sec" data-side="R" style="height:60px;font-size:16px;" type="button">RECHTS →</button>
+          </div>`;
+        const cells = [0,1,2,3].map(i => arena.querySelector(`[data-q="${i}"]`));
+        let trial = 0, qIdx = 0, lastZone = -1, prevErr = false, repRts = [], swRts = [], cur = null, t0 = 0;
+
+        const finishQS = () => {
+          const avgR = repRts.length ? Math.round(repRts.reduce((a,b)=>a+b,0)/repRts.length) : 420;
+          const avgS = swRts.length ? Math.round(swRts.reduce((a,b)=>a+b,0)/swRts.length) : 510;
+          const cost = Math.max(0, avgS - avgR);
+          SafeStore.set('qs_best', Math.min(cost, SafeStore.get('qs_best', 999)));
+          SafeStore.set('qs_runs', SafeStore.get('qs_runs', 0) + 1);
+          Modal.show({
+            kicker: 'SCIENCE // TASK-SWITCH LABORBERICHT',
+            title: `SWITCH-COST: +${cost} ms`,
+            html: `<div class="stat-row">
+              <div class="stat-box"><span class="stat-k">Ø REPEAT</span><span class="stat-v">${avgR}ms</span></div>
+              <div class="stat-box"><span class="stat-k">Ø SWITCH</span><span class="stat-v" style="color:var(--amber)">${avgS}ms</span></div>
+              <div class="stat-box"><span class="stat-k">SCORE</span><span class="stat-v">${st.score}</span></div>
+            </div>`,
+            replay: () => Engine.launch('quadrant', st.opts)
+          });
+        };
+
+        const next = () => {
+          if (trial >= total) { finishQS(); return; }
+          trial++;
+          qIdx = cfg.pat === 'cw' ? (trial - 1) % 4 : Math.floor(Math.random() * 4);
+          const zone = qIdx < 2 ? 0 : 1;
+          const isSwitch = lastZone >= 0 && zone !== lastZone;
+          if (isSwitch) AudioEng.playSwitch();
+          lastZone = zone;
+          const isDiam = Math.random() < 0.5;
+          const nums = [1,2,3,4,6,7,8,9], num = nums[Math.floor(Math.random() * nums.length)];
+          const ans = zone === 0 ? (isDiam ? 'L' : 'R') : (cfg.rule === 'hl' ? (num < 5 ? 'L' : 'R') : (num % 2 === 1 ? 'L' : 'R'));
+          cells.forEach((c, i) => {
+            c.classList.toggle('active', i === qIdx);
+            c.innerHTML = i === qIdx ? `${isSwitch ? '<span class="badge gold" style="position:absolute;top:6px;right:6px;">SWITCH</span>' : ''}<div style="font-size:30px;font-weight:800;">${isDiam ? '◆' : '●'} ${num}</div>` : '';
+          });
+          cur = { ans, isSwitch }; t0 = performance.now();
+        };
+
+        arena.querySelectorAll('[data-side]').forEach(b => b.addEventListener('pointerdown', e => {
+          e.preventDefault(); if (!cur) return;
+          const rt = Math.round(performance.now() - t0);
+          if (b.dataset.side === cur.ans) {
+            if (!prevErr) (cur.isSwitch ? swRts : repRts).push(rt);
+            prevErr = false; st.addHit(120, rt);
+          } else { prevErr = true; st.addMiss('REGEL-FEHLER'); }
+          next();
+        }, { passive: false }));
+        next();
+      },
+
+      // SCIENCE MODUL 05: ADAPTIVE STAIRCASE & 10-MIN PRO-PROTOKOLL
+      staircase(arena, st) {
+        const cfg = st.opts.sciCfg || { fmt: 'proto10', chan: 'mix', autoStrobe: false };
+        const isProto = cfg.fmt === 'proto10' || cfg.fmt === 'proto5';
+        const isEndless = cfg.fmt === 'endless';
+        const maxTrials = cfg.fmt === 'cal' ? 36 : 9999;
+
+        let L = 2.0, streak3 = 0, reversals = [], lastDir = 0;
+        let lHist = [2.0], rtsAll = [], trialHits = 0, trialTot = 0;
+        let qeHits = 0, qeTot = 0, phaseEndAt = 0, runStart = performance.now();
+        let activeCleanup = null, tok = 0;
+
+        const levelToMs = lv => Math.round(960 - (lv - 1) * 180);
+        const levelToSpd = lv => (0.7 + lv * 0.35);
+        const stepSize = () => reversals.length >= 6 ? 0.06 : reversals.length >= 3 ? 0.12 : 0.24;
+
+        arena.innerHTML = `
+          <div style="width:100%;max-width:420px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <span id="scPhaseLbl" class="mono" style="font-size:10px;font-weight:800;color:var(--accent);">STAIRCASE</span>
+              <span id="scZonePill" class="badge new">OPTIMAL 79%</span>
+              <span id="scTimerLbl" class="mono" style="font-size:10px;color:var(--muted);">--</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="mono" style="font-size:10px;line-height:1.4;">
+                <div>LIMIT: <strong id="scLimTxt" style="color:var(--fg)">780ms · L2.00</strong></div>
+                <div style="color:var(--muted);">REV: <span id="scRevTxt">0</span> · DRIFT: <span id="scDriftLive">STABIL</span></div>
+              </div>
+              <svg id="scMiniSvg" viewBox="0 0 130 34" width="130" height="34" style="background:var(--panel2);border-radius:6px;border:1px solid var(--border);flex-shrink:0;"></svg>
+            </div>
+          </div>
+          <div id="scStage" style="flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;"></div>`;
+
+        const stage = $('scStage');
+        const clearStage = () => {
+          tok++;
+          if (activeCleanup) { try { activeCleanup(); } catch {} activeCleanup = null; }
+          stage.innerHTML = '';
+        };
+        Session.onCleanup(() => clearStage());
+
+        const calcDrift = () => {
+          if (rtsAll.length < 6) return { delta: 0, label: 'STABIL', col: 'var(--accent)', startAvg: 0, endAvg: 0 };
+          const half = Math.floor(rtsAll.length / 2), tail = Math.max(2, Math.floor(rtsAll.length / 3));
+          const startAvg = Math.round(rtsAll.slice(0, half).reduce((a, b) => a + b, 0) / half);
+          const endAvg = Math.round(rtsAll.slice(-tail).reduce((a, b) => a + b, 0) / tail);
+          const delta = endAvg - startAvg;
+          const label = delta > 55 ? 'ZNS-ERMÜDUNG' : delta > 22 ? 'LEICHTER DRIFT' : 'STABIL';
+          const col = delta > 55 ? 'var(--crimson)' : delta > 22 ? 'var(--amber)' : 'var(--accent)';
+          return { delta, label, col, startAvg, endAvg };
+        };
+
+        const updateHud = () => {
+          $('scLimTxt').textContent = `${levelToMs(L)}ms · L${L.toFixed(2)}`;
+          $('scRevTxt').textContent = reversals.length;
+          const acc = trialTot ? Math.round((trialHits / trialTot) * 100) : 79;
+          const pill = $('scZonePill');
+          if (acc > 86) { pill.textContent = `ZU LEICHT ${acc}%`; pill.className = 'badge gold'; pill.style.cssText = ''; }
+          else if (acc < 72) { pill.textContent = `ÜBERLAST ${acc}%`; pill.className = 'badge'; pill.style.borderColor = 'var(--crimson)'; pill.style.color = 'var(--crimson)'; }
+          else { pill.textContent = `OPTIMAL ${acc}%`; pill.className = 'badge new'; pill.style.cssText = ''; }
+          const dr = calcDrift();
+          $('scDriftLive').textContent = dr.label; $('scDriftLive').style.color = dr.col;
+          const pts = lHist.slice(-30).map((v, i, arr) => `${(i / Math.max(1, arr.length - 1)) * 126 + 2},${32 - ((v - 1) / 4) * 28}`).join(' ');
+          $('scMiniSvg').innerHTML = `<polyline fill="none" stroke="var(--accent)" stroke-width="1.8" points="${pts}"/>`;
+        };
+
+        const finishStaircase = () => {
+          clearStage();
+          const elapsedSec = Math.round((performance.now() - runStart) / 1000);
+          const dayKey = 'sci_daily_' + new Date().toISOString().slice(0, 10);
+          SafeStore.set(dayKey, SafeStore.get(dayKey, 0) + elapsedSec);
+
+          const revSlice = reversals.slice(-6);
+          const threshL = revSlice.length ? revSlice.reduce((a, r) => a + r.L, 0) / revSlice.length : L;
+          const threshMs = levelToMs(threshL);
+          const threshSpd = levelToSpd(threshL).toFixed(2);
+          const acc = trialTot ? Math.round((trialHits / trialTot) * 100) : 0;
+          const dr = calcDrift();
+          const qePct = qeTot ? Math.round((qeHits / qeTot) * 100) : null;
+
+          const hist = SafeStore.get('sc_hist', []);
+          const prevMs = hist.length ? hist[hist.length - 1] : null;
+          hist.push(threshMs); SafeStore.set('sc_hist', hist.slice(-8));
+          const bestMs = Math.min(threshMs, SafeStore.get('sc_best', 9999));
+          SafeStore.set('sc_best', bestMs);
+          SafeStore.set('sc_last_drift', dr.label);
+          if (isProto) SafeStore.set('sc_streak', SafeStore.get('sc_streak', 0) + 1);
+          if (isEndless) {
+            const ms = SafeStore.get('mini_stats', {});
+            const prev = ms.staircase || { best: 0, maxLvl: 1 };
+            ms.staircase = { best: Math.max(prev.best, st.score), maxLvl: Math.max(prev.maxLvl, Math.round(L)) };
+            SafeStore.set('mini_stats', ms);
+          }
+
+          const deltaTxt = prevMs ? `${threshMs - prevMs <= 0 ? '' : '+'}${threshMs - prevMs}ms` : 'NEU';
+          const convPts = lHist.map((v, i) => `${(i / Math.max(1, lHist.length - 1)) * 270 + 5},${74 - ((v - 1) / 4) * 64}`).join(' ');
+          const thY = (74 - ((threshL - 1) / 4) * 64).toFixed(1);
+          const revDots = reversals.map(r => `<circle cx="${((r.idx / Math.max(1, lHist.length - 1)) * 270 + 5).toFixed(1)}" cy="${(74 - ((r.L - 1) / 4) * 64).toFixed(1)}" r="3" fill="var(--amber)"/>`).join('');
+          const sparkPts = hist.map((v, i) => `${(i / Math.max(1, hist.length - 1)) * 270 + 5},${44 - Math.max(4, Math.min(38, (960 - v) / 18))}`).join(' ');
+
+          Modal.show({
+            kicker: isProto ? `SCIENCE // ${cfg.fmt === 'proto10' ? '10-MIN' : '5-MIN'} PRO-PROTOKOLL` : 'SCIENCE // STAIRCASE LABORBERICHT',
+            title: `79%-SCHWELLE: ${threshMs} ms (${threshSpd}×)`,
+            html: `
+              <div class="stat-row">
+                <div class="stat-box"><span class="stat-k">79%-LIMIT</span><span class="stat-v" style="color:var(--accent)">${threshMs}ms</span></div>
+                <div class="stat-box"><span class="stat-k">TREFFERQUOTE</span><span class="stat-v">${acc}%</span></div>
+                <div class="stat-box"><span class="stat-k">DRIFT</span><span class="stat-v" style="color:${dr.col};font-size:12px;">${dr.label}</span></div>
+              </div>
+              <div class="stat-row">
+                <div class="stat-box"><span class="stat-k">DELTA</span><span class="stat-v">${deltaTxt}</span></div>
+                <div class="stat-box"><span class="stat-k">REVERSALS</span><span class="stat-v">${reversals.length}</span></div>
+                <div class="stat-box"><span class="stat-k">${qePct !== null ? 'QUIET-EYE' : 'BEST'}</span><span class="stat-v">${qePct !== null ? qePct + '%' : bestMs + 'ms'}</span></div>
+              </div>
+              <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;">
+                <div class="mono" style="font-size:9px;color:var(--muted);margin-bottom:4px;">STAIRCASE-KONVERGENZ (GESTRICHELT = 79%-SCHWELLE)</div>
+                <svg viewBox="0 0 280 80" width="100%" height="80">
+                  <line x1="5" y1="${thY}" x2="275" y2="${thY}" stroke="var(--accent)" stroke-dasharray="4 4" stroke-width="1.2"/>
+                  <polyline fill="none" stroke="var(--violet)" stroke-width="2" points="${convPts}"/>
+                  ${revDots}
+                </svg>
+              </div>
+              ${dr.startAvg ? `<div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;">
+                <div class="mono" style="font-size:9px;color:var(--muted);margin-bottom:4px;">ERMÜDUNGS-SPLIT: START ${dr.startAvg}ms → SCHLUSS ${dr.endAvg}ms (${dr.delta >= 0 ? '+' : ''}${dr.delta}ms)</div>
+                <div style="display:flex;gap:6px;height:10px;">
+                  <div style="flex:1;background:var(--accent);border-radius:4px;opacity:0.8;"></div>
+                  <div style="flex:${Math.max(0.5, dr.endAvg / Math.max(1, dr.startAvg)).toFixed(2)};background:${dr.col};border-radius:4px;"></div>
+                </div>
+              </div>` : ''}
+              ${hist.length > 1 ? `<div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px;">
+                <div class="mono" style="font-size:9px;color:var(--muted);margin-bottom:4px;">VERLAUF (LETZTE ${hist.length} SCHWELLENWERTE)</div>
+                <svg viewBox="0 0 280 48" width="100%" height="48"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${sparkPts}"/></svg>
+              </div>` : ''}`,
+            replay: () => Engine.launch('staircase', st.opts)
+          });
+        };
+
+        const recordTrial = (ok, rt) => {
+          trialTot++;
+          if (ok) {
+            trialHits++;
+            if (rt && rt > 60 && rt < 2500) rtsAll.push(rt);
+            streak3++;
+            st.score += Math.round(80 * levelToSpd(L));
+            st.hits++; st.combo++; Strobe.comboRef = st.combo;
+            AudioEng.playNote(Math.min(5, Math.floor(L)));
+            if (streak3 >= 3) {
+              streak3 = 0;
+              if (lastDir === -1) reversals.push({ idx: lHist.length, L });
+              lastDir = 1;
+              L = Math.min(5.0, +(L + stepSize()).toFixed(3));
+            }
+          } else {
+            streak3 = 0; st.combo = 0; Strobe.comboRef = 0;
+            AudioEng.playErr();
+            if (lastDir === 1 || reversals.length === 0) reversals.push({ idx: lHist.length, L });
+            lastDir = -1;
+            L = Math.max(1.0, +(L - stepSize()).toFixed(3));
+            if (isEndless) {
+              st.shields--;
+              if (st.shields <= 0) { finishStaircase(); return false; }
+            }
+          }
+          lHist.push(L);
+          Engine.syncHUD(); updateHud();
+          if (!isProto && !isEndless && trialTot >= maxTrials) { finishStaircase(); return false; }
+          return true;
+        };
+
+        const runQuietEye = (durSec, onDone) => {
+          clearStage();
+          $('scPhaseLbl').textContent = 'PHASE 1 · QUIET-EYE PRIMING';
+          stage.innerHTML = `<div class="mono" style="font-size:11px;color:var(--muted);margin-bottom:10px;">FIXIERE SONDE · TIPPE NUR BEI ● (NICHT ◆)</div>
+            <canvas id="qeCv" style="width:100%;max-width:320px;aspect-ratio:1;border-radius:16px;border:1px solid var(--border);background:var(--panel);touch-action:none;"></canvas>`;
+          const cv = $('qeCv'), ctx = cv.getContext('2d'), S = 280; cv.width = S; cv.height = S;
+          let pulse = null, nextPulse = performance.now() + 1800, endAt = performance.now() + durSec * 1000;
+          const onTap = e => {
+            e.preventDefault(); if (!pulse) return;
+            const p = pulse; pulse = null;
+            if (p.go) { qeHits++; AudioEng.playNote(2); } else AudioEng.playErr();
+          };
+          cv.addEventListener('pointerdown', onTap, { passive: false });
+          activeCleanup = () => cv.removeEventListener('pointerdown', onTap);
+          const loop = now => {
+            const rem = Math.max(0, (endAt - now) / 1000);
+            $('scTimerLbl').textContent = Math.ceil(rem) + 's';
+            if (rem <= 0) { onDone(); return; }
+            if (!pulse && now >= nextPulse) {
+              qeTot++; pulse = { go: Math.random() < 0.65, until: now + 950 }; nextPulse = now + 2200 + Math.random() * 1400;
+            }
+            if (pulse && now > pulse.until) { if (!pulse.go) qeHits++; pulse = null; }
+            ctx.clearRect(0, 0, S, S);
+            const x = S / 2 + Math.sin(now * 0.0007) * 55, y = S / 2 + Math.cos(now * 0.0005) * 45;
+            const breath = 32 + Math.sin(now * (Math.PI / 4000)) * 14;
+            ctx.strokeStyle = 'rgba(46,230,197,0.35)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x, y, breath, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = pulse ? (pulse.go ? '#2ee6c5' : '#f5a623') : '#5a677d';
+            ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+            if (pulse) {
+              ctx.fillStyle = '#061014'; ctx.font = '800 16px monospace'; ctx.textAlign = 'center';
+              ctx.fillText(pulse.go ? '●' : '◆', x, y + 6);
+            }
+            Session.raf(loop);
+          };
+          Session.raf(loop);
+        };
+
+        const runMatrixTrial = onNext => {
+          clearStage();
+          stage.innerHTML = `<div class="batak-grid" style="grid-template-columns:repeat(4,1fr);max-width:320px;" id="scmGrid"></div>`;
+          const g = $('scmGrid'), active = Math.floor(Math.random() * 16);
+          const decoy = L >= 2.2 ? (active + 1 + Math.floor(Math.random() * 15)) % 16 : -1;
+          const myTok = tok, t0 = performance.now(), win = levelToMs(L);
+          for (let i = 0; i < 16; i++) {
+            const b = document.createElement('button'); b.className = 'batak-pad'; b.type = 'button';
+            if (i === active) { b.classList.add('lit'); b.textContent = '●'; }
+            else if (i === decoy) { b.classList.add('decoy'); b.textContent = '✕'; }
+            b.addEventListener('pointerdown', e => {
+              e.preventDefault(); if (tok !== myTok) return; tok++;
+              if (recordTrial(i === active, Math.round(performance.now() - t0))) Session.setTimeout(onNext, 160);
+            }, { passive: false });
+            g.appendChild(b);
+          }
+          Session.setTimeout(() => {
+            if (tok !== myTok) return; tok++;
+            if (recordTrial(false, null)) Session.setTimeout(onNext, 160);
+          }, win);
+        };
+
+        const runVektorTrial = onNext => {
+          clearStage();
+          const dirs = ['left', 'right', 'up', 'down'], syms = { left: '←', right: '→', up: '↑', down: '↓' };
+          const isInhib = Math.random() < 0.15;
+          const ans = dirs[Math.floor(Math.random() * 4)], flank = dirs[Math.floor(Math.random() * 4)];
+          const f = syms[flank], c = syms[ans];
+          stage.innerHTML = `<div style="font-size:32px;font-weight:800;letter-spacing:6px;padding:18px 22px;border-radius:14px;border:2px solid ${isInhib ? 'var(--crimson)' : 'var(--border)'};background:var(--panel);margin-bottom:14px;color:${isInhib ? 'var(--crimson)' : 'var(--fg)'};">${isInhib ? '⊘ STOPP ⊘' : `${f}${f}<span style="color:var(--accent)">${c}</span>${f}${f}`}</div>
+            <div style="display:grid;grid-template-columns:repeat(3,62px);gap:8px;">
+              <div></div><button class="btn-sec" data-d="up" style="height:52px;font-size:20px;" type="button">↑</button><div></div>
+              <button class="btn-sec" data-d="left" style="height:52px;font-size:20px;" type="button">←</button>
+              <button class="btn-sec" data-d="down" style="height:52px;font-size:20px;" type="button">↓</button>
+              <button class="btn-sec" data-d="right" style="height:52px;font-size:20px;" type="button">→</button>
+            </div>`;
+          const myTok = tok, t0 = performance.now(), win = levelToMs(L) + 140;
+          const answer = d => {
+            if (tok !== myTok) return; tok++;
+            if (recordTrial(!isInhib && d === ans, Math.round(performance.now() - t0))) Session.setTimeout(onNext, 160);
+          };
+          stage.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); answer(b.dataset.d); }, { passive: false }));
+          let sx = 0, sy = 0;
+          const onDn = e => { sx = e.clientX; sy = e.clientY; };
+          const onUp = e => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) > 34) answer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); };
+          stage.addEventListener('pointerdown', onDn); stage.addEventListener('pointerup', onUp);
+          activeCleanup = () => { stage.removeEventListener('pointerdown', onDn); stage.removeEventListener('pointerup', onUp); };
+          Session.setTimeout(() => {
+            if (tok !== myTok) return; tok++;
+            if (recordTrial(isInhib, null)) Session.setTimeout(onNext, 160);
+          }, win);
+        };
+
+        const runInterTrial = onNext => {
+          clearStage();
+          const target = 0.55 + Math.random() * 0.3, tol = Math.max(0.055, 0.14 - (L - 1) * 0.02);
+          stage.innerHTML = `<div style="width:100%;max-width:330px;height:52px;border-radius:12px;border:1px solid var(--border);background:var(--panel);position:relative;overflow:hidden;margin-bottom:16px;">
+              <div style="position:absolute;top:0;bottom:0;left:${(target - tol) * 100}%;width:${tol * 200}%;background:var(--accent-dim);border-left:2px solid var(--accent);border-right:2px solid var(--accent);"></div>
+              <div id="sciBar" style="position:absolute;top:4px;bottom:4px;width:8px;border-radius:4px;background:var(--accent);left:0;"></div>
+            </div>
+            <button id="sciStop" class="btn-primary" style="width:100%;max-width:300px;height:104px;font-size:17px;" type="button">ABFANGEN!</button>`;
+          let pos = 0, last = performance.now(), myTok = tok;
+          const spd = levelToSpd(L) * 0.65;
+          $('sciStop').addEventListener('pointerdown', e => {
+            e.preventDefault(); if (tok !== myTok) return; tok++;
+            if (recordTrial(Math.abs(pos - target) <= tol, Math.round(Math.abs(pos - target) * 1000))) Session.setTimeout(onNext, 180);
+          }, { passive: false });
+          const loop = now => {
+            if (tok !== myTok) return;
+            const dt = Math.min(0.05, (now - last) / 1000); last = now;
+            pos += spd * dt;
+            const bar = $('sciBar'); if (bar) bar.style.left = `calc(${Math.min(1, pos) * 100}% - 4px)`;
+            if (pos >= 1.04) { tok++; if (recordTrial(false, null)) Session.setTimeout(onNext, 180); return; }
+            Session.raf(loop);
+          };
+          Session.raf(loop);
+        };
+
+        const showBrief = (title, sub, cb) => {
+          clearStage();
+          stage.innerHTML = `<div class="card" style="max-width:340px;text-align:center;"><div class="card-kicker">PHASEN-BRIEFING</div><h3 class="card-title">${title}</h3><p class="card-sub">${sub}</p></div>`;
+          Session.setTimeout(cb, 2200);
+        };
+
+        updateHud();
+
+        if (isProto) {
+          const durs = cfg.fmt === 'proto10' ? [60, 180, 210, 150] : [30, 90, 90, 90];
+          const runTimedPhase = (pIdx, label, runner, nextPhase) => {
+            $('scPhaseLbl').textContent = label;
+            phaseEndAt = performance.now() + durs[pIdx - 1] * 1000;
+            if (cfg.autoStrobe && pIdx >= 3 && Strobe.mode === 'off') { Strobe.mode = '4hz'; Strobe.startRun($('engStrobe')); }
+            const tickTrial = () => {
+              const rem = Math.max(0, (phaseEndAt - performance.now()) / 1000);
+              $('scTimerLbl').textContent = Math.ceil(rem) + 's';
+              if (rem <= 0) { nextPhase(); return; }
+              runner(tickTrial);
+            };
+            tickTrial();
+          };
+          showBrief('PHASE 1 // QUIET-EYE', 'Ruhige Fixation & Atem-Fokus zur Sakkaden-Stabilisierung.', () => {
+            runQuietEye(durs[0], () => {
+              showBrief('PHASE 2 // STAIRCASE MATRIX', '4×4 Peripherie-Scan auf deiner 79%-Grenze.', () => {
+                runTimedPhase(2, 'PHASE 2 · MATRIX', runMatrixTrial, () => {
+                  showBrief('PHASE 3 // VEKTOR & HEMMUNG', 'Richtungs-Vektoren + 15% Rot-Inhibition.', () => {
+                    runTimedPhase(3, 'PHASE 3 · VEKTOR', runVektorTrial, () => {
+                      showBrief('PHASE 4 // INTERZEPTION', 'Dynamischer Abfang unter später ZNS-Ermüdung.', () => {
+                        runTimedPhase(4, 'PHASE 4 · INTERZEPTION', runInterTrial, () => finishStaircase());
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        } else {
+          const chans = cfg.chan === 'mix' ? ['matrix', 'vektor', 'inter'] : [cfg.chan];
+          const runSolo = () => {
+            $('scPhaseLbl').textContent = isEndless ? 'STAIRCASE · ENDLOS-LIMIT' : 'STAIRCASE · KALIBRIERUNG';
+            $('scTimerLbl').textContent = isEndless ? `TRIAL ${trialTot + 1}` : `${trialTot + 1} / ${maxTrials}`;
+            const ch = chans[trialTot % chans.length];
+            if (ch === 'matrix') runMatrixTrial(runSolo);
+            else if (ch === 'vektor') runVektorTrial(runSolo);
+            else runInterTrial(runSolo);
+          };
+          runSolo();
+        }
+      }
+    }
+  };
+
+  /* ============================================================
+     9. TAB 2: TRAINING // NEURO-LAB (6-AXIS RADAR & BOOSTER)
+  ============================================================ */
+  const Training = {
+    dur: 'std',
+    axes: ['speed', 'scan', 'kontrolle', 'raum', 'fokus', 'split'],
+    getProfile() { return SafeStore.get('neuro_prof', { speed: 50, scan: 50, kontrolle: 50, raum: 50, fokus: 50, split: 50 }); },
+    recordAxis(ax, val) {
+      const p = this.getProfile();
+      p[ax] = Math.round(p[ax] * 0.65 + val * 0.35);
+      SafeStore.set('neuro_prof', p);
+    },
+    startParcours(count) {
+      const list = [...MODULES].sort(() => Math.random() - 0.5).slice(0, count);
+      let idx = 0, totalScore = 0;
+      const runNext = () => {
+        if (idx >= list.length) {
+          Modal.show({ kicker: 'PARCOURS ABGESCHLOSSEN', title: `GESAMT-SCORE: ${totalScore}`, html: `<p class="card-sub">${count} Stationen erfolgreich absolviert.</p>` });
+          return;
+        }
+        const m = list[idx++];
+        Engine.launch(m.id, { dur: 'kurz', title: `${idx}/${count} ${m.name}`, onDone: s => { totalScore += s.score; runNext(); } });
+      };
+      runNext();
+    },
+    startBooster() {
+      const p = this.getProfile();
+      const weak = this.axes.reduce((a, b) => p[a] <= p[b] ? a : b);
+      const before = p[weak];
+      const pool = MODULES.filter(m => m.axis === weak);
+      const stages = [pool[0] || MODULES[0], pool[1] || MODULES[1], MODULES[8], MODULES[10]];
+      let idx = 0;
+      const runNext = () => {
+        if (idx >= 4) {
+          const after = this.getProfile()[weak];
+          Modal.show({
+            kicker: `4-STUFEN BOOSTER // ${weak.toUpperCase()}`,
+            title: `DELTA: ${after - before >= 0 ? '+' : ''}${after - before} PKT`,
+            html: `<div class="stat-row"><div class="stat-box"><span class="stat-k">VORHER</span><span class="stat-v">${before}</span></div><div class="stat-box"><span class="stat-k">NACHHER</span><span class="stat-v" style="color:var(--accent)">${after}</span></div><div class="stat-box"><span class="stat-k">FOKUS</span><span class="stat-v">${weak.toUpperCase()}</span></div></div>`
+          });
+          return;
+        }
+        const m = stages[idx++];
+        Engine.launch(m.id, { dur: 'kurz', title: `BOOSTER ${idx}/4`, onDone: s => { this.recordAxis(weak, Math.min(100, 65 + s.hits * 2)); runNext(); } });
+      };
+      runNext();
+    },
+    render() {
+      const p = this.getProfile();
+      const avg = Math.round(this.axes.reduce((a, k) => a + p[k], 0) / 6 * 10);
+      const rank = avg >= 820 ? 'APEX' : avg >= 680 ? 'PRO' : avg >= 550 ? 'STARK' : 'BASIS';
+      $('trRankTxt').textContent = `Kinetik-Index: ${avg} // RANG: ${rank}`;
+      const cx = 110, cy = 100, R = 68;
+      const pts = this.axes.map((k, i) => {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2, r = (p[k] / 100) * R;
+        return `${cx + Math.cos(a) * r},${cy + Math.sin(a) * r}`;
+      }).join(' ');
+      const grid = this.axes.map((k, i) => {
+        const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        const x2 = cx + Math.cos(a) * R, y2 = cy + Math.sin(a) * R;
+        const lx = cx + Math.cos(a) * (R + 18), ly = cy + Math.sin(a) * (R + 14);
+        return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="var(--border)" stroke-width="1"/>
+          <text x="${lx}" y="${ly}" fill="var(--muted)" font-size="8" font-family="monospace" text-anchor="middle">${k.toUpperCase()}</text>`;
+      }).join('');
+      $('trRadar').innerHTML = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)"/>
+        <circle cx="${cx}" cy="${cy}" r="${R * 0.5}" fill="none" stroke="var(--border)" stroke-dasharray="3 3"/>
+        ${grid}<polygon points="${pts}" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="2"/>`;
+
+      const g = $('trModGrid'); g.innerHTML = '';
+      MODULES.forEach(m => {
+        const c = document.createElement('div'); c.className = 'mod-card' + (m.isNew ? ' is-new' : '');
+        c.innerHTML = `<div style="display:flex;justify-content:space-between;"><span class="badge">${m.axis.toUpperCase()}</span>${m.isNew ? '<span class="badge new">NEU</span>' : ''}</div>
+          <div style="font-weight:800;font-size:13px;">${m.name}</div><div style="font-size:11px;color:var(--muted);">${m.desc}</div>
+          <div style="display:flex;gap:6px;margin-top:auto;">
+            <button class="btn-sec" data-action="guide-open" data-val="${m.id}" data-ctx="train" style="padding:8px 10px;" type="button">?</button>
+            <button class="btn-sec" data-action="tr-mod" data-val="${m.id}" style="flex:1;" type="button">▶ TRAINIEREN</button>
+          </div>`;
+        g.appendChild(c);
+      });
+    }
+  };
+
+  /* ============================================================
+     10. TAB 3: MINISPIELE // ENDLOS-ESKALATION
+  ============================================================ */
+  const MiniHub = {
+    shields: 3,
+    medal(lvl) { return lvl >= 8 ? 'APEX' : lvl >= 6 ? 'PLATIN' : lvl >= 4 ? 'GOLD' : lvl >= 3 ? 'SILBER' : lvl >= 2 ? 'BRONZE' : 'START'; },
+    render() {
+      const ms = SafeStore.get('mini_stats', {});
+      let tot = 0, med = 0, mx = 1;
+      const g = $('mnGrid'); g.innerHTML = '';
+
+      // 4 Science Endless Quick-Cards
+      [
+        { id: 'ssrt', name: 'NOT-STOPP // ENDLOS', desc: 'SSRT-Pro unter Druck' },
+        { id: 'sakkade', name: 'ANTI-SAKKADE // ENDLOS', desc: 'Periphere Reflexhemmung' },
+        { id: 'quadrant', name: 'QUADRANT-SHIFT // ENDLOS', desc: 'Endlos Task-Switching' },
+        { id: 'staircase', name: 'STAIRCASE // 79%-LIMIT', desc: '3-Up/1-Down Neuro-Limit' }
+      ].forEach(sc => {
+        const c = document.createElement('div'); c.className = 'mod-card'; c.style.borderColor = 'var(--violet)';
+        c.innerHTML = `<div style="display:flex;justify-content:space-between;"><span class="badge sci">SCIENCE</span><span class="badge new">ENDLOS</span></div>
+          <div style="font-weight:800;font-size:13px;">${sc.name}</div><div style="font-size:11px;color:var(--muted);">${sc.desc}</div>
+          <div style="display:flex;gap:6px;margin-top:auto;">
+            <button class="btn-sec" data-action="guide-open" data-val="${sc.id}" data-ctx="mn-sci" style="min-height:38px;padding:6px 9px;" type="button">?</button>
+            <button class="btn-primary" data-action="mn-sci" data-val="${sc.id}" style="min-height:38px;flex:1;" type="button">▶ SPIELEN</button>
+          </div>`;
+        g.appendChild(c);
+      });
+
+      MODULES.forEach(m => {
+        const s = ms[m.id] || { best: 0, maxLvl: 1 };
+        tot += s.best; if (s.maxLvl >= 2) med++; if (s.maxLvl > mx) mx = s.maxLvl;
+        const c = document.createElement('div'); c.className = 'mod-card' + (m.isNew ? ' is-new' : '');
+        c.innerHTML = `<div style="display:flex;justify-content:space-between;"><span class="badge gold">${this.medal(s.maxLvl)}</span>${m.isNew ? '<span class="badge new">NEU</span>' : ''}</div>
+          <div style="font-weight:800;font-size:13px;">${m.name}</div>
+          <div style="font-size:11px;color:var(--muted);">${m.desc}</div>
+          <div class="mono" style="font-size:10px;color:var(--muted);">BEST ${s.best} · STUFE ${s.maxLvl}</div>
+          <div style="display:flex;gap:6px;margin-top:auto;">
+            <button class="btn-sec" data-action="guide-open" data-val="${m.id}" data-ctx="mini" style="min-height:38px;padding:6px 9px;" type="button">?</button>
+            <button class="btn-primary" data-action="mn-mod" data-val="${m.id}" style="min-height:38px;flex:1;" type="button">▶ SPIELEN</button>
+          </div>`;
+        g.appendChild(c);
+      });
+      $('mnTotal').textContent = tot; $('mnMedals').textContent = med; $('mnMaxLvl').textContent = mx;
+    }
+  };
+
+  /* ============================================================
+     11. TAB 4: SCIENCE HUB
+  ============================================================ */
+  const ScienceHub = {
+    cfgs: {
+      ssrt: { mode: 'diag', ways: 2, cue: 'bimodal' },
+      sak: { mode: 'diag', sec: 4, mix: 'mixed', ufov: true },
+      qs: { mode: 'diag', pat: 'cw', rule: 'hl' },
+      sc: { fmt: 'proto10', chan: 'mix', autoStrobe: false }
+    },
+    setCfg(m, k, val, btn) {
+      const obj = this.cfgs[m]; if (!obj) return;
+      obj[k] = (k === 'ways' || k === 'sec') ? Number(val) : val;
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('active', x === btn));
+      }
+      if (m === 'sc' && k === 'fmt') {
+        const isProto = val === 'proto10' || val === 'proto5';
+        $('scStrobeWrap').style.display = isProto ? 'block' : 'none';
+        $('scChanWrap').style.display = isProto ? 'none' : 'block';
+      }
+    },
+    renderCards() {
+      const sciSec = SafeStore.get('sci_daily_' + new Date().toISOString().slice(0, 10), 0) + Math.floor(Strobe.dailySec);
+      const sm = Math.floor(sciSec / 60), ss = Math.floor(sciSec % 60);
+      if ($('sciDailyTime')) $('sciDailyTime').textContent = `${sm}:${String(ss).padStart(2, '0')}`;
+
+      const sb = SafeStore.get('ssrt_best', null), sh = SafeStore.get('ssrt_hist', []);
+      $('ssrtBest').textContent = sb && sb < 999 ? sb + ' ms' : '-- ms';
+      $('ssrtLast').textContent = sh.length ? sh[sh.length - 1] + ' ms' : '-- ms';
+      $('ssrtRuns').textContent = SafeStore.get('ssrt_runs', 0);
+      $('ssrtClass').textContent = sb && sb < 185 ? 'ELITE' : sb && sb < 220 ? 'PRO' : sb && sb < 260 ? 'STARK' : 'BASIS';
+
+      const sk = SafeStore.get('sak_best', null), si = SafeStore.get('sak_inh', null);
+      $('sakBest').textContent = sk !== null && sk < 999 ? '+' + sk + ' ms' : '-- ms';
+      $('sakInh').textContent = si !== null ? si + ' %' : '-- %';
+      $('sakUfov').textContent = this.cfgs.sak.ufov ? 'AKTIV' : 'AUS';
+
+      const qb = SafeStore.get('qs_best', null);
+      $('qsBest').textContent = qb !== null && qb < 999 ? '+' + qb + ' ms' : '-- ms';
+      $('qsRuns').textContent = SafeStore.get('qs_runs', 0);
+
+      const scb = SafeStore.get('sc_best', null);
+      $('scBest').textContent = scb && scb < 9999 ? scb + ' ms' : '-- ms';
+      $('scDrift').textContent = SafeStore.get('sc_last_drift', '--');
+      $('scStreak').textContent = SafeStore.get('sc_streak', 0);
+      $('scClass').textContent = scb && scb < 360 ? 'ELITE' : scb && scb < 480 ? 'PRO' : scb && scb < 620 ? 'STARK' : 'AKTIV';
+    }
+  };
+
+  /* ============================================================
+     12. ZENTRALE EVENT-DELEGATION (100 % SOFORT ANKLICKBAR)
+  ============================================================ */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const act = btn.dataset.action;
+    try {
+      switch (act) {
+        case 'close-err': $('errToast').classList.remove('show'); break;
+        case 'tab': Nav.goTab(btn.dataset.tab); break;
+        case 'strobe-cycle': Strobe.cycleQuick(); break;
+        case 'audio-toggle':
+          AudioEng.enabled = !AudioEng.enabled;
+          SafeStore.set('audio', AudioEng.enabled);
+          $('btnAudio').classList.toggle('active', AudioEng.enabled);
+          $('btnAudio').textContent = AudioEng.enabled ? 'TON' : 'STUMM';
+          break;
+        case 'opt-toggle': toggleOpt(!$('optDrawer').classList.contains('open')); break;
+        case 'opt-close': toggleOpt(false); break;
+        case 'sound-set':
+          AudioEng.profile = btn.dataset.val; SafeStore.set('sound', AudioEng.profile);
+          document.querySelectorAll('[data-action="sound-set"]').forEach(x => x.classList.toggle('active', x === btn));
+          AudioEng.test();
+          break;
+        case 'sound-test': AudioEng.test(); break;
+        case 'theme-set': applyTheme(btn.dataset.val); break;
+        case 'reset-stats':
+          SafeStore.clear(); toggleOpt(false);
+          Training.render(); MiniHub.render(); ScienceHub.renderCards();
+          break;
+        case 'sp-cfg': Spuren.setCfg(btn.dataset.k, btn.dataset.val, btn); break;
+        case 'sp-start': Spuren.start(); break;
+        case 'sp-exit': Session.stopAll(); Nav.goTab('spuren'); break;
+        case 'eng-exit': Session.stopAll(); Nav.goTab(Nav.lastTab); break;
+        case 'modal-close': Modal.close(); Nav.goTab(Nav.lastTab); break;
+        case 'modal-replay': Modal.close(); if (Modal.onReplay) Modal.onReplay(); break;
+        case 'guide-close': GuideModal.close(); break;
+        case 'guide-live': GuideModal.open(currentGuideId, null); break;
+        case 'guide-start': {
+          const fn = GuideModal.onStart;
+          GuideModal.close();
+          if (fn) fn();
+          break;
+        }
+        case 'guide-open': {
+          const id = btn.dataset.val, ctx = btn.dataset.ctx || '';
+          const startCb = id === 'spuren' ? () => Spuren.start()
+            : ctx === 'train' ? () => Engine.launch(id, { dur: Training.dur })
+            : ctx === 'mn-sci' ? () => Engine.launch(id, { kind: 'mini', mode: 'endless', shields: MiniHub.shields, sciCfg: { mode: 'endless', ways: 2, cue: 'bimodal', sec: 4, mix: 'mixed', ufov: false, pat: 'rand', rule: 'hl', fmt: 'endless', chan: 'mix', autoStrobe: false } })
+            : () => Engine.launch(id, { kind: 'mini', mode: 'endless', shields: MiniHub.shields });
+          GuideModal.open(id, startCb);
+          break;
+        }
+        case 'guide-acc': {
+          const id = btn.dataset.val, body = $('gacc-' + id);
+          if (!body) break;
+          const willOpen = !body.classList.contains('open');
+          if (willOpen && !body.innerHTML) body.innerHTML = GuideModal.renderBlocks(id);
+          body.classList.toggle('open', willOpen);
+          btn.classList.toggle('open', willOpen);
+          btn.firstElementChild.textContent = willOpen ? '▾ KURZANLEITUNG AUSBLENDEN' : '▸ KURZANLEITUNG: SO FUNKTIONIERT\'S';
+          break;
+        }
+        case 'tr-dur':
+          Training.dur = btn.dataset.val;
+          document.querySelectorAll('#trDurGrp .seg-btn').forEach(x => x.classList.toggle('active', x === btn));
+          break;
+        case 'tr-booster': Training.startBooster(); break;
+        case 'tr-parcours': Training.startParcours(Number(btn.dataset.val)); break;
+        case 'tr-mod': Engine.launch(btn.dataset.val, { dur: Training.dur }); break;
+        case 'mn-shields':
+          MiniHub.shields = Number(btn.dataset.val);
+          document.querySelectorAll('#mnProtGrp .seg-btn').forEach(x => x.classList.toggle('active', x === btn));
+          break;
+        case 'mn-mod': Engine.launch(btn.dataset.val, { kind: 'mini', mode: 'endless', shields: MiniHub.shields }); break;
+        case 'mn-sci':
+          Engine.launch(btn.dataset.val, {
+            kind: 'mini', mode: 'endless', shields: MiniHub.shields,
+            sciCfg: { mode: 'endless', ways: 2, cue: 'bimodal', sec: 4, mix: 'mixed', ufov: false, pat: 'rand', rule: 'hl', fmt: 'endless', chan: 'mix', autoStrobe: false }
+          });
+          break;
+        case 'svt-set':
+          Strobe[btn.dataset.k] = btn.dataset.k === 'vis' ? Number(btn.dataset.val) : btn.dataset.val;
+          SafeStore.set('svt_' + btn.dataset.k, Strobe[btn.dataset.k]);
+          Strobe.syncUI();
+          break;
+        case 'svt-go': {
+          if (Strobe.mode === 'off') { Strobe.mode = '4hz'; SafeStore.set('svt_mode', '4hz'); Strobe.syncUI(); }
+          const t = btn.dataset.val;
+          if (t === 'spuren') Spuren.start();
+          else if (t === 'staircase') Engine.launch('staircase', { title: 'STAIRCASE', mode: 'endless', sciCfg: { fmt: 'endless', chan: 'mix', autoStrobe: false } });
+          else Engine.launch(t, { kind: 'mini', mode: 'endless', sciCfg: t === 'ssrt' ? ScienceHub.cfgs.ssrt : ScienceHub.cfgs.qs });
+          break;
+        }
+        case 'sci-cfg': ScienceHub.setCfg(btn.dataset.m, btn.dataset.k, btn.dataset.val, btn); break;
+        case 'sak-ufov':
+          ScienceHub.cfgs.sak.ufov = !ScienceHub.cfgs.sak.ufov;
+          $('btnSakUfov').classList.toggle('active', ScienceHub.cfgs.sak.ufov);
+          $('btnSakUfov').textContent = 'UFOV: ' + (ScienceHub.cfgs.sak.ufov ? 'AN' : 'AUS');
+          break;
+        case 'sc-strobe':
+          ScienceHub.cfgs.sc.autoStrobe = !ScienceHub.cfgs.sc.autoStrobe;
+          $('btnScStrobe').classList.toggle('active', ScienceHub.cfgs.sc.autoStrobe);
+          $('btnScStrobe').textContent = '⚡ STROBE IN PHASE 3–4: ' + (ScienceHub.cfgs.sc.autoStrobe ? 'AN' : 'AUS');
+          break;
+        case 'sci-start': {
+          const id = btn.dataset.val;
+          const map = { ssrt: 'ssrt', sakkade: 'sak', quadrant: 'qs', staircase: 'sc' };
+          const cfg = { ...ScienceHub.cfgs[map[id]] };
+          Engine.launch(id, { title: id.toUpperCase(), mode: cfg.mode === 'endless' || cfg.fmt === 'endless' ? 'endless' : 'sci', sciCfg: cfg });
+          break;
+        }
+      }
+    } catch (err) {
+      showErr(err.message || err);
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { toggleOpt(false); GuideModal.close(); }
+  });
+
+  /* ============================================================
+     13. BOOTSTRAP
+  ============================================================ */
+  try {
+    applyTheme(SafeStore.get('theme', 'obsidian'));
+    $('btnAudio').classList.toggle('active', AudioEng.enabled);
+    $('btnAudio').textContent = AudioEng.enabled ? 'TON' : 'STUMM';
+    Strobe.syncUI();
+  } catch (e) {
+    showErr(e.message || e);
+  }
+})();
+</script>
+</body>
+</html>
